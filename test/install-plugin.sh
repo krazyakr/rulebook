@@ -560,6 +560,19 @@ exec $realunzip -qq \"\$file\" -d \"\$dir\""
   RUN_ENV=()
 }
 
+test_13_asset_missing() {
+  local sb
+  sb="$(sandbox)"
+
+  # pinned tag with no release asset → error names tag + asset URL, dest untouched
+  run "$sb" --version v99.99.99
+  chk_rc 1
+  chk_err "error:"
+  chk_err "v99.99.99"
+  chk_err "opencode-rulebook-99.99.99.zip"
+  chk_gone "$sb/proj/.opencode"
+}
+
 # --- runner ---
 
 run_one() {
