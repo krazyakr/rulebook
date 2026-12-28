@@ -594,6 +594,37 @@ test_14_curl_pipe_bash() {
   chk_out "installed"
 }
 
+test_16_platform_warning() {
+  local sb bin p
+
+  # faked uname reporting Windows_NT → stderr warning, install continues
+  sb="$(sandbox)"
+  p="$sb/proj/.opencode/plugins/opencode-rulebook"
+  bin="$(linktools "$sb" bin bash curl sed grep mktemp unzip mkdir mv rm)"
+  writebin "$bin/uname" "#!/bin/sh
+printf 'Windows_NT\n'"
+  RUN_ENV=(PATH="$bin")
+  run "$sb" --version v0.1.0
+  chk_rc 0
+  chk_err "warning"
+  chk_err "untested platform"
+  chk_file "$p/package.json"
+  chk_file "$p/src/index.ts"
+  RUN_ENV=()
+
+  # sanity: Linux uname → no warning, install succeeds
+  sb="$(sandbox)"
+  bin="$(linktools "$sb" bin bash curl sed grep mktemp unzip mkdir mv rm)"
+  writebin "$bin/uname" "#!/bin/sh
+printf 'Linux\n'"
+  RUN_ENV=(PATH="$bin")
+  run "$sb" --version v0.1.0
+  chk_rc 0
+  printf '%s' "$ERR" | grep -qi "untested" && fail "warning shown on Linux"
+  chk_file "$sb/proj/.opencode/plugins/opencode-rulebook/package.json"
+  RUN_ENV=()
+}
+
 # --- runner ---
 
 run_one() {

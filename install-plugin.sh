@@ -133,6 +133,13 @@ fi
 # --- required tools (checked up front, before any work) ---
 command -v curl >/dev/null 2>&1 || err "curl is required but was not found in PATH"
 
+# --- platform note (non-fatal): Linux and macOS are the supported targets ---
+PLATFORM="$(uname -s 2>/dev/null || printf 'unknown\n')"
+case "$PLATFORM" in
+  Linux|Darwin) ;;
+  *) printf 'warning: untested platform (%s) — continuing\n' "$PLATFORM" >&2 ;;
+esac
+
 # --- version: validate the raw input, then normalize the leading "v" ---
 TAG=""
 if [ "$PINNED" = 1 ]; then
