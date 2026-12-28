@@ -58,6 +58,30 @@ jobs:
             : > "$NOTES"  # whitespace-only counts as missing
           fi
 
+          # Criterion 11 — release artifact: a zip of the plugin's required
+          # files, built from THIS (tagged) tree so it always matches the
+          # release point. Layout: one top-level opencode-rulebook/ holding
+          # package.json, package-lock.json, src/, content/ — the runtime set
+          # the package's own `files` field declares, plus the lockfile so the
+          # target can `npm ci` / `npm install` reproducibly. No node_modules:
+          # OpenCode resolves @opencode/plugin for directory plugins, and the
+          # target installs dependencies locally if it wants them.
+          ARTIFACT=""
+          if [ -f plugin/package.json ]; then
+            ARTIFACT_NAME="opencode-rulebook-${VERSION}.zip"
+            STAGE="$(mktemp -d)"
+            mkdir -p "$STAGE/opencode-rulebook"
+            cp plugin/package.json "$STAGE/opencode-rulebook/"
+            if [ -f plugin/package-lock.json ]; then
+              cp plugin/package-lock.json "$STAGE/opencode-rulebook/"
+            fi
+            cp -R plugin/src plugin/content "$STAGE/opencode-rulebook/"
+            (cd "$STAGE" && zip -qr "$ARTIFACT_NAME" opencode-rulebook)
+            ARTIFACT="$STAGE/$ARTIFACT_NAME"
+          else
+            echo "No plugin/package.json in the $TAG tree — skipping the release artifact."
+          fi
+
           if gh release view "$TAG" >/dev/null 2>&1; then
             # Idempotent re-runs: update the existing release instead of
             # failing. With no usable changelog section, its existing notes
@@ -74,4 +98,10 @@ jobs:
             else
               gh release create "$TAG" --generate-notes $PRERELEASE
             fi
+          fi
+
+          if [ -n "$ARTIFACT" ]; then
+            # Idempotent asset replacement: --clobber overwrites a same-named
+            # asset from a previous run instead of failing.
+            gh release upload "$TAG" "$ARTIFACT" --clobber
           fi
