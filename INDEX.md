@@ -1,0 +1,80 @@
+# Index
+
+Table of contents for this rulebook. **Agents: start here.**
+
+## How to use
+
+1. Identify the current phase of the task.
+2. Open that phase's document and follow its rules and checklist.
+3. Load only what is relevant — do not read the entire rulebook into context.
+
+## Conventions
+
+- All agent-created work products go in `.rulebook/` at the target repo's root — this folder is never committed.
+- `.rulebook/` holds one subfolder per task, named after the task in kebab-case (e.g. `.rulebook/user-auth/`). Every artifact for that task — discovery brief, spec, test reports — goes in its subfolder.
+- Never overwrite or delete another task's subfolder: history from past tasks is kept for reference.
+
+## Phases
+
+| # | Phase | Document | Output |
+|---|-------|----------|--------|
+| 1 | Discovery | [docs/01-discovery.md](docs/01-discovery.md) | Discovery brief (`.rulebook/<task-slug>/discovery.md`) |
+| 2 | Architecture | [docs/02-architecture.md](docs/02-architecture.md) | Architecture proposal (`.rulebook/<task-slug>/architecture.md`) |
+| 3 | Specification | [docs/03-specification.md](docs/03-specification.md) | Approved spec (`.rulebook/<task-slug>/spec.md`) |
+| 4 | Implementation | [docs/04-implementation.md](docs/04-implementation.md) | TDD code conforming to the project's conventions, one commit per criterion (`.rulebook/<task-slug>/implementation.md`) |
+| 5 | Testing | [docs/05-testing.md](docs/05-testing.md) | Test report (`.rulebook/<task-slug>/testing.md`) |
+| 6 | Documentation | [docs/06-documentation.md](docs/06-documentation.md) | Updated docs + review-gated report (`.rulebook/<task-slug>/documentation.md`) |
+| 7 | Deployment | [docs/07-deployment.md](docs/07-deployment.md) | PR against the parent branch + release record (`.rulebook/<task-slug>/deployment.md`) |
+
+## Skills
+
+Reusable, executable procedures for recurring tasks. Each skill lives in
+`skills/<name>/SKILL.md` with frontmatter (`name`, `description`). Skills embed the
+executable steps and reference the phase document for the authoritative rules.
+
+| Skill | Phase | Purpose |
+|-------|-------|---------|
+| [run-discovery](skills/run-discovery/SKILL.md) | 1 — Discovery | Gather requirements via batched questions; write `.rulebook/<task-slug>/discovery.md` |
+| [architecture-proposal](skills/architecture-proposal/SKILL.md) | 2 — Architecture | Turn the discovery brief into `.rulebook/<task-slug>/architecture.md` |
+| [write-spec](skills/write-spec/SKILL.md) | 3 — Specification | Turn the architecture proposal into an approved `.rulebook/<task-slug>/spec.md` |
+| [implement-spec](skills/implement-spec/SKILL.md) | 4 — Implementation | Build the approved spec test-first (TDD) in the project's conventions; plan + completion report |
+| [run-tests](skills/run-tests/SKILL.md) | 5 — Testing | Verify coverage, add integration/NFR checks; write `.rulebook/<task-slug>/testing.md` |
+| [write-docs](skills/write-docs/SKILL.md) | 6 — Documentation | Update project docs to the shipped state; human review before deployment |
+| [deploy-release](skills/deploy-release/SKILL.md) | 7 — Deployment | Open the PR with green checks for human review and merge; the pipeline deploys on merge |
+
+## Packaging — every agent sees the pipeline
+
+The rulebook ships with universal agent entry points, so any AGENTS.md-aware tool picks it up automatically:
+
+- `AGENTS.md` — the pipeline instructions, read natively by OpenCode, Codex, Claude Code (v2.1.277+), Gemini CLI, Cursor, and other AGENTS.md-aware tools.
+- `CLAUDE.md` — imports `AGENTS.md` for Claude Code.
+- `.github/copilot-instructions.md` — points VS Code Copilot at `AGENTS.md`.
+
+Skills are standard Agent Skills (`skills/<name>/SKILL.md`). Tool discovery is wired by symlink:
+
+| Tool | Instructions | Skills location |
+|------|--------------|-----------------|
+| OpenCode | `AGENTS.md` | `.opencode/skills/` — also reads `.claude/skills/` and `.agents/skills/` |
+| Claude Code | `AGENTS.md` / `CLAUDE.md` | `.claude/skills/` |
+| Codex | `AGENTS.md` | `.agents/skills/` |
+| Others (Gemini, Cursor, Zed, Copilot…) | `AGENTS.md` | read `skills/<name>/SKILL.md` directly — they are plain markdown |
+
+### Installing into a project
+
+    ./install.sh [options] /path/to/project
+
+Tool wiring is explicit — select the tools the project actually uses:
+
+    ./install.sh /path/to/project --opencode         # OpenCode only
+    ./install.sh /path/to/project --claude --codex   # Claude Code + Codex
+    ./install.sh /path/to/project --all              # every tool below
+
+| Option | Wires |
+|--------|-------|
+| `--opencode` | `.opencode/skills/` |
+| `--claude` (alias `--claude-code`) | `.claude/skills/` + `CLAUDE.md` importing `AGENTS.md` |
+| `--codex` | `.agents/skills/` |
+| `--copilot` | `.github/copilot-instructions.md` |
+| `--all` | everything above |
+
+The rulebook itself and `AGENTS.md` (the universal entry point) are always installed, and `.rulebook/` is always added to `.gitignore` — options only add tool-specific skill wiring; with no options, only the rulebook + `AGENTS.md` are installed. Existing project files are never overwritten — at worst, a pointer is appended. Re-run after rulebook updates to refresh; `./install.sh [options] .` wires the rulebook repo itself.

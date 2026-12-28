@@ -1,0 +1,66 @@
+# Phase 1 — Discovery
+
+## Purpose
+
+Gather requirements, constraints, and context before any design work begins. Discovery always runs; its depth scales with the size of the task.
+
+## Rules
+
+- Start from the human's task prompt — never begin design from the prompt alone.
+- Examine the existing codebase before asking questions the code can answer.
+- Collect unknowns and ask them in batched rounds — never ask one question at a time.
+- Never assume anything not confirmed by the existing codebase. Record codebase-confirmed inferences with a reference to the code that confirms them.
+- Discovery is not complete until zero open questions remain.
+- Create a per-task subfolder `.rulebook/<task-slug>/` (short, kebab-case, e.g. `user-auth`) and write the brief to `.rulebook/<task-slug>/discovery.md`. Never commit `.rulebook/` — add it to `.gitignore` if it is not already ignored.
+- The brief must cover functional requirements, non-functional requirements, existing context, and open questions & assumptions.
+
+## Checklist
+
+- [ ] Read the task prompt and list the gaps
+- [ ] Examine the existing codebase for answers
+- [ ] Ask remaining unknowns in batched rounds until none remain
+- [ ] Record codebase-confirmed assumptions with code references
+- [ ] Create the task's `.rulebook/<task-slug>/` subfolder and write the brief there with all four sections filled
+- [ ] Ensure `.rulebook/` is listed in `.gitignore`
+- [ ] Confirm zero open questions before declaring discovery complete
+
+## Output
+
+A discovery brief at `.rulebook/<task-slug>/discovery.md` with zero open questions — enough for the architecture phase to begin.
+
+## Gate
+
+No human approval: the brief flows directly into architecture. Human approval happens at the spec gate.
+
+Depth scales with task size:
+
+- **Full pipeline** — full brief covering all four sections.
+- **Lightweight tasks** — a quick confirmation instead of a full brief (same questions answered, recorded more briefly).
+
+## Template
+
+```markdown
+# Discovery Brief — <task name>
+
+Date: <YYYY-MM-DD> · Task size: <full | lightweight>
+
+## Functional Requirements
+
+- ...
+
+## Non-functional Requirements
+
+- ...
+
+## Existing Context
+
+- ...
+
+## Open Questions & Assumptions
+
+| Question | Resolution | Confirmed by |
+|----------|------------|--------------|
+| ...      | ...        | human / codebase (`path/to/file`) |
+```
+
+Every row in the final table must carry a resolution — an empty resolution is an open question, and discovery is not complete while any remain.

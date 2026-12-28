@@ -1,0 +1,43 @@
+# Rulebook
+
+A tool-agnostic rulebook for developing software projects with AI agent assistance — written to be used equally by humans and agents.
+
+## Workflow
+
+Work proceeds through phases, scaled to the size of the task: small changes take a lightweight path, while larger projects follow the full pipeline.
+
+1. **Discovery** — gather requirements, constraints, and context
+2. **Architecture** — propose the system design
+3. **Specification** — write the spec for human approval
+4. **Implementation** — build exactly what the approved spec defines
+5. **Testing** — verify the implementation against the spec
+6. **Documentation** — document what was built and how
+7. **Deployment** — prepare and release
+
+Approval gates are defined per project. For each project the rulebook states which phases may run autonomously and which require explicit human sign-off before moving on.
+
+## Structure
+
+    README.md    You are here — overview and navigation
+    INDEX.md     Table of contents for every rule and doc (agents: start here)
+    AGENTS.md    Universal agent entry point — loaded by OpenCode, Codex, Claude Code, and more
+    CLAUDE.md    Imports AGENTS.md for Claude Code
+    docs/        Phase-by-phase guides, checklists, and templates
+    skills/      Reusable agent skills for recurring tasks
+    install.sh   Install the rulebook into a project, or wire agent tooling in place
+
+## For AI agents
+
+[`AGENTS.md`](AGENTS.md) is the entry point — most tools (OpenCode, Codex, Claude Code, and other AGENTS.md-aware agents) load it automatically. It gives the pipeline, where the rulebook lives, and the non-negotiables. [`INDEX.md`](INDEX.md) is the map: which rules exist and where they live. Load only the documents relevant to the current phase, and stop before any gated phase until the human approves.
+
+## Install
+
+The rulebook works with any AGENTS.md-aware agent. To install it into a project, select the tools you use:
+
+    ./install.sh /path/to/project --opencode --claude --codex
+
+(`--opencode`, `--claude`, `--codex`, `--copilot`, or `--all` — combine freely.) The rulebook is copied under `<project>/rulebook/`, `AGENTS.md` — the universal entry point — is wired at the project root, the selected tools' skills directories are created (existing files are never overwritten — a pointer is appended at worst), and `.rulebook/` is added to `.gitignore`. Re-run after rulebook updates to refresh.
+
+## License
+
+Released under the [MIT License](LICENSE).

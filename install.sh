@@ -1,0 +1,219 @@
+#!/usr/bin/env bash
+#
+# Install the rulebook into a project, or wire tool directories in the
+# rulebook repo itself. Tool wiring is explicit: select the tools the
+# project actually uses.
+#
+# Usage:
+#   ./install.sh [options] <target-project-dir>
+#   ./install.sh [options] .        wire the rulebook repo itself
+#
+# Options — tool targets, combine freely:
+#   --opencode    wire .opencode/skills/               (OpenCode)
+#   --claude      wire .claude/skills/ + CLAUDE.md     (Claude Code; alias: --claude-code)
+#   --codex       wire .agents/skills/                 (Codex)
+#   --copilot     write .github/copilot-instructions.md (VS Code Copilot)
+#   --all         all of the above
+#
+# The rulebook itself and AGENTS.md (the universal entry point, read
+# natively by every AGENTS.md-aware tool) are always installed, and
+# .rulebook/ is always added to .gitignore — options only add the
+# tool-specific skill wiring. With no options, only the rulebook and
+# AGENTS.md are installed.
+#
+# Existing project files are never overwritten — at worst, a pointer is
+# appended. Re-run after rulebook updates to refresh an installation.
+set -euo pipefail
+
+SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+MARKER=".rulebook-install"
+
+usage() {
+  cat >&2 <<'EOF'
+usage: install.sh [options] <target-project-dir>
+       install.sh [options] .        wire the rulebook repo itself
+
+options — tool targets, combine freely:
+  --opencode    wire .opencode/skills/               (OpenCode)
+  --claude      wire .claude/skills/ + CLAUDE.md     (Claude Code; alias: --claude-code)
+  --codex       wire .agents/skills/                 (Codex)
+  --copilot     write .github/copilot-instructions.md (VS Code Copilot)
+  --all         all of the above
+
+The rulebook + AGENTS.md are always installed; options add tool-specific
+skill wiring. With no options, only the rulebook + AGENTS.md are installed.
+EOF
+}
+
+# link <link-path> <target> — replace symlinks only; never clobber a real directory
+link() {
+  local link="$1" target="$2"
+  if [ -e "$link" ] && [ ! -L "$link" ]; then
+    echo "warning: $link exists and is not a symlink — leaving it alone" >&2
+    return 0
+  fi
+  ln -sfn "$target" "$link"
+}
+
+TOOLS=()
+
+has_tool() {
+  local wanted="$1" x
+  [ ${#TOOLS[@]} -eq 0 ] && return 1
+  for x in "${TOOLS[@]}"; do
+    [ "$x" = "$wanted" ] && return 0
+  done
+  return 1
+}
+
+add_tool() { has_tool "$1" || TOOLS+=("$1"); }
+
+TARGET=""
+for arg in "$@"; do
+  case "$arg" in
+    --opencode)             add_tool opencode ;;
+    --claude|--claude-code) add_tool claude ;;
+    --codex)                add_tool codex ;;
+    --copilot)              add_tool copilot ;;
+    --all)                  add_tool opencode; add_tool claude; add_tool codex; add_tool copilot ;;
+    -h|--help)              usage; exit 0 ;;
+    -*)                     echo "error: unknown option: $arg" >&2; usage; exit 1 ;;
+    *) if [ -n "$TARGET" ]; then
+         echo "error: more than one target directory: $TARGET and $arg" >&2
+         exit 1
+       fi
+       TARGET="$arg" ;;
+  esac
+done
+
+if [ -z "$TARGET" ]; then
+  usage
+  exit 1
+fi
+
+mkdir -p "$TARGET"
+TARGET="$(cd "$TARGET" && pwd)"
+
+# --- Wiring mode: the rulebook repo itself (flat layout) ---
+if [ "$TARGET" = "$SRC" ]; then
+  if [ ${#TOOLS[@]} -eq 0 ]; then
+    echo "error: no tool selected — pass --opencode, --claude, --codex, --copilot, or --all" >&2
+    usage
+    exit 1
+  fi
+  if has_tool claude; then
+    mkdir -p "$TARGET/.claude/skills"
+    for dir in "$SRC"/skills/*/; do
+      name="$(basename "$dir")"
+      link "$TARGET/.claude/skills/$name" "../../skills/$name"
+    done
+    echo "wired    .claude/skills/ -> skills/ (Claude Code)"
+  fi
+  if has_tool codex; then
+    mkdir -p "$TARGET/.agents/skills"
+    for dir in "$SRC"/skills/*/; do
+      name="$(basename "$dir")"
+      link "$TARGET/.agents/skills/$name" "../../skills/$name"
+    done
+    echo "wired    .agents/skills/ -> skills/ (Codex)"
+  fi
+  if has_tool opencode; then
+    mkdir -p "$TARGET/.opencode"
+    link "$TARGET/.opencode/skills" "../skills"
+    echo "wired    .opencode/skills/ -> skills/ (OpenCode)"
+  fi
+  if has_tool copilot; then
+    echo "kept     .github/copilot-instructions.md (ships with the repo)"
+  fi
+  echo "Rulebook repo wiring complete."
+  exit 0
+fi
+
+# --- Install mode: target project ---
+RB="$TARGET/rulebook"
+
+if [ -e "$RB" ] && [ ! -f "$RB/$MARKER" ]; then
+  echo "error: $RB exists but is not a rulebook installation (missing $RB/$MARKER)." >&2
+  echo "       Refusing to touch it — move it aside or choose another target." >&2
+  exit 1
+fi
+
+rm -rf "$RB"
+mkdir -p "$RB"
+cp "$SRC/AGENTS.md" "$SRC/INDEX.md" "$RB/"
+cp -R "$SRC/docs" "$SRC/skills" "$RB/"
+printf 'rulebook installed %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RB/$MARKER"
+
+# AGENTS.md at the project root — the universal entry point; never overwrite existing content
+if [ ! -e "$TARGET/AGENTS.md" ]; then
+  cp "$SRC/AGENTS.md" "$TARGET/AGENTS.md"
+  echo "created  AGENTS.md"
+elif grep -qF '<!-- rulebook -->' "$TARGET/AGENTS.md"; then
+  echo "kept     AGENTS.md (rulebook pointer already present)"
+else
+  {
+    printf '\n<!-- rulebook -->\n\n## Rulebook pipeline\n\n'
+    printf 'This project follows the seven-phase rulebook installed under `rulebook/`. Read `rulebook/AGENTS.md`, then `rulebook/INDEX.md`, and work the pipeline phase by phase. Artifacts go in `.rulebook/<task-slug>/` at the project root and are never committed.\n'
+  } >> "$TARGET/AGENTS.md"
+  echo "appended rulebook pointer to AGENTS.md"
+fi
+
+# .gitignore guard: .rulebook/ must never be committed
+if [ ! -f "$TARGET/.gitignore" ] || ! grep -qxF '.rulebook/' "$TARGET/.gitignore"; then
+  printf '.rulebook/\n' >> "$TARGET/.gitignore"
+  echo "added    .rulebook/ to .gitignore"
+fi
+
+# --- Tool-specific wiring ---
+if has_tool opencode; then
+  mkdir -p "$TARGET/.opencode"
+  link "$TARGET/.opencode/skills" "../rulebook/skills"
+  echo "wired    .opencode/skills -> rulebook/skills (OpenCode)"
+fi
+
+if has_tool claude; then
+  mkdir -p "$TARGET/.claude/skills"
+  for dir in "$RB"/skills/*/; do
+    name="$(basename "$dir")"
+    link "$TARGET/.claude/skills/$name" "../../rulebook/skills/$name"
+  done
+  echo "wired    .claude/skills -> rulebook/skills (Claude Code)"
+  if [ ! -e "$TARGET/CLAUDE.md" ]; then
+    printf '@AGENTS.md\n' > "$TARGET/CLAUDE.md"
+    echo "created  CLAUDE.md (@AGENTS.md import)"
+  elif grep -qxF '@AGENTS.md' "$TARGET/CLAUDE.md"; then
+    echo "kept     CLAUDE.md (import already present)"
+  else
+    printf '@AGENTS.md\n' >> "$TARGET/CLAUDE.md"
+    echo "appended @AGENTS.md import to CLAUDE.md"
+  fi
+fi
+
+if has_tool codex; then
+  mkdir -p "$TARGET/.agents/skills"
+  for dir in "$RB"/skills/*/; do
+    name="$(basename "$dir")"
+    link "$TARGET/.agents/skills/$name" "../../rulebook/skills/$name"
+  done
+  echo "wired    .agents/skills -> rulebook/skills (Codex)"
+fi
+
+if has_tool copilot; then
+  if [ ! -e "$TARGET/.github/copilot-instructions.md" ]; then
+    mkdir -p "$TARGET/.github"
+    printf '# Copilot instructions\n\nThis project follows the seven-phase rulebook pipeline. Read `AGENTS.md` first, then `rulebook/INDEX.md` (the rulebook map), and work the pipeline phase by phase — stopping at every human gate.\n' \
+      > "$TARGET/.github/copilot-instructions.md"
+    echo "created  .github/copilot-instructions.md (VS Code Copilot)"
+  else
+    echo "kept     .github/copilot-instructions.md (already present)"
+  fi
+fi
+
+if [ ${#TOOLS[@]} -eq 0 ]; then
+  echo
+  echo "note: no tool selected — installed the rulebook + AGENTS.md only."
+  echo "      re-run with --opencode, --claude, --codex, --copilot, or --all to wire skill discovery."
+fi
+
+echo
+echo "Rulebook installed under $RB — agents enter via AGENTS.md; humans via rulebook/INDEX.md."
