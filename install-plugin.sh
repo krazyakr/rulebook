@@ -188,5 +188,18 @@ esac
 mv "$STAGED" "$DEST"
 
 printf 'installed  opencode-rulebook %s -> %s\n' "$VER" "$DEST"
+
+# --- dependencies (opt-in, after placement) ---
+if [ "$WITH_DEPS" = 1 ]; then
+  command -v npm >/dev/null 2>&1 ||
+    err "npm not found in PATH — the plugin is installed at $DEST and OpenCode resolves @opencode/plugin at runtime, so it still works; install npm and re-run with --with-deps to populate node_modules"
+  if [ -f "$DEST/package-lock.json" ]; then
+    (cd "$DEST" && npm ci --omit=dev) || err "npm ci failed inside $DEST"
+  else
+    (cd "$DEST" && npm install --omit=dev) || err "npm install failed inside $DEST"
+  fi
+  printf 'deps       npm dependencies installed in %s\n' "$DEST"
+fi
+
 printf 'note       OpenCode discovers plugins automatically — restart OpenCode (or save any config file) to load it.\n'
 printf 'note       plugin options (e.g. enforce: false) need a plugins entry in opencode.json(c) — directory installs carry none.\n'

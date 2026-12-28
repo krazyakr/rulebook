@@ -438,6 +438,35 @@ exit 22"
   RUN_ENV=()
 }
 
+test_11_with_deps() {
+  local sb p bin
+
+  # live install with --with-deps → npm ci path → node_modules present
+  sb="$(sandbox)"
+  p="$sb/proj/.opencode/plugins/opencode-rulebook"
+  run "$sb" --with-deps
+  chk_rc 0
+  chk_dir "$p/node_modules"
+  chk_dir "$p/node_modules/@opencode/plugin"
+  chk_file "$p/package.json"
+
+  # npm missing from PATH → error noting the plugin is installed anyway,
+  # exit 1, plugin tree still complete
+  sb="$(sandbox)"
+  p="$sb/proj/.opencode/plugins/opencode-rulebook"
+  bin="$(linktools "$sb" bin bash curl sed grep mktemp unzip mkdir mv rm)"
+  RUN_ENV=(PATH="$bin")
+  run "$sb" --with-deps
+  chk_rc 1
+  chk_err "error:"
+  chk_err "npm"
+  chk_err "installed"
+  chk_file "$p/package.json"
+  chk_file "$p/src/index.ts"
+  chk_dir "$p/content/skills"
+  RUN_ENV=()
+}
+
 # --- runner ---
 
 run_one() {
