@@ -510,6 +510,56 @@ exec $realcurl \"\$@\""
   RUN_ENV=()
 }
 
+test_12_tool_checks_and_extraction() {
+  local sb bin p realunzip
+
+  # missing curl → error naming curl, exit 1, before any download
+  sb="$(sandbox)"
+  bin="$(linktools "$sb" bin bash)"
+  RUN_ENV=(PATH="$bin")
+  run "$sb" --version v0.1.0
+  chk_rc 1
+  chk_err "error:"
+  chk_err "curl"
+  chk_gone "$sb/proj/.opencode"
+  RUN_ENV=()
+
+  # no unzip/bsdtar, GNU tar only → error naming unzip/bsdtar, dest untouched
+  sb="$(sandbox)"
+  bin="$(linktools "$sb" bin bash curl sed grep mktemp mkdir mv rm tar)"
+  RUN_ENV=(PATH="$bin")
+  run "$sb" --version v0.1.0
+  chk_rc 1
+  chk_err "error:"
+  chk_err "unzip"
+  chk_err "bsdtar"
+  chk_gone "$sb/proj/.opencode"
+  RUN_ENV=()
+
+  # bsdtar shim (translates -xf/-C to the real unzip) → success via fallback
+  sb="$(sandbox)"
+  p="$sb/proj/.opencode/plugins/opencode-rulebook"
+  bin="$(linktools "$sb" bin bash curl sed grep mktemp mkdir mv rm)"
+  realunzip="$(command -v unzip)"
+  writebin "$bin/bsdtar" "#!/bin/sh
+file=
+dir=
+while [ \$# -gt 0 ]; do
+  case \"\$1\" in
+    -xf) file=\"\$2\"; shift 2 ;;
+    -C) dir=\"\$2\"; shift 2 ;;
+    *) shift ;;
+  esac
+done
+exec $realunzip -qq \"\$file\" -d \"\$dir\""
+  RUN_ENV=(PATH="$bin")
+  run "$sb" --version v0.1.0
+  chk_rc 0
+  chk_file "$p/package.json"
+  chk_file "$p/src/index.ts"
+  RUN_ENV=()
+}
+
 # --- runner ---
 
 run_one() {

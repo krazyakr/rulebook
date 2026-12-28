@@ -130,6 +130,9 @@ if [ "$UNINSTALL" = 1 ]; then
   esac
 fi
 
+# --- required tools (checked up front, before any work) ---
+command -v curl >/dev/null 2>&1 || err "curl is required but was not found in PATH"
+
 # --- version: validate the raw input, then normalize the leading "v" ---
 TAG=""
 if [ "$PINNED" = 1 ]; then
@@ -161,7 +164,19 @@ trap 'rm -rf "$TMP"' EXIT
 URL="https://github.com/$REPO/releases/download/$TAG/opencode-rulebook-$VER.zip"
 ZIP="$TMP/opencode-rulebook.zip"
 curl -fsSL -o "$ZIP" "$URL" || err "download failed: $URL"
-unzip -qq "$ZIP" -d "$TMP" || err "could not extract $ZIP"
+
+# extraction: first working tool of unzip, bsdtar, tar (macOS tar is bsdtar
+# and reads zips; GNU tar fails on them)
+EXTRACTED=0
+if command -v unzip >/dev/null 2>&1 && unzip -qq "$ZIP" -d "$TMP" 2>/dev/null; then
+  EXTRACTED=1
+elif command -v bsdtar >/dev/null 2>&1 && bsdtar -xf "$ZIP" -C "$TMP" 2>/dev/null; then
+  EXTRACTED=1
+elif command -v tar >/dev/null 2>&1 && tar -xf "$ZIP" -C "$TMP" 2>/dev/null; then
+  EXTRACTED=1
+fi
+[ "$EXTRACTED" = 1 ] ||
+  err "could not extract $ZIP — no working extraction tool found; install unzip or bsdtar"
 
 STAGED="$TMP/opencode-rulebook"
 [ -f "$STAGED/package.json" ] || err "staged package invalid: package.json missing"
