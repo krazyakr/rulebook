@@ -148,9 +148,9 @@ REPO="krazyakr/rulebook"
 # --- resolve the version to install ---
 if [ "$PINNED" = 0 ]; then
   RESP="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null)" ||
-    err "latest release lookup failed"
+    err "could not reach the GitHub API for $REPO (network or rate limit) — retry later, or pin a release with --version <tag>, e.g. --version v0.1.0"
   TAG="$(printf '%s\n' "$RESP" | sed -n 's/.*"tag_name": "\([^"]*\)".*/\1/p' | sed -n '1p')"
-  [ -n "$TAG" ] || err "no release tag found"
+  [ -n "$TAG" ] || err "no GitHub releases found for $REPO — pin a version with --version <tag>"
 fi
 VER="${TAG#v}"
 

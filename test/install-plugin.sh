@@ -467,6 +467,49 @@ test_11_with_deps() {
   RUN_ENV=()
 }
 
+test_15_api_failure_modes() {
+  local sb bin realcurl
+
+  # API unreachable (network/rate limit) → error mentions GitHub API and the
+  # --version workaround; nothing installed
+  sb="$(sandbox)"
+  realcurl="$(command -v curl)"
+  bin="$sb/bin"
+  mkdir -p "$bin"
+  writebin "$bin/curl" "#!/bin/sh
+case \"\$*\" in
+*api.github.com*) exit 22 ;;
+esac
+exec $realcurl \"\$@\""
+  RUN_ENV=(PATH="$bin:$PATH")
+  run "$sb"
+  chk_rc 1
+  chk_err "error:"
+  chk_err "GitHub API"
+  chk_err "--version"
+  chk_gone "$sb/proj/.opencode"
+  RUN_ENV=()
+
+  # API reachable but no releases (empty object) → error names the repo
+  sb="$(sandbox)"
+  realcurl="$(command -v curl)"
+  bin="$sb/bin"
+  mkdir -p "$bin"
+  writebin "$bin/curl" "#!/bin/sh
+case \"\$*\" in
+*api.github.com*) echo '{}'; exit 0 ;;
+esac
+exec $realcurl \"\$@\""
+  RUN_ENV=(PATH="$bin:$PATH")
+  run "$sb"
+  chk_rc 1
+  chk_err "error:"
+  chk_err "no GitHub releases found"
+  chk_err "krazyakr/rulebook"
+  chk_gone "$sb/proj/.opencode"
+  RUN_ENV=()
+}
+
 # --- runner ---
 
 run_one() {
