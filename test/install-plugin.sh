@@ -195,6 +195,21 @@ test_04_version_validation() {
   chk_rc 1
   chk_err "error:"
   [ ! -e "$sb/proj/.opencode" ] || fail "installed despite empty version"
+
+  # prerelease tags are valid inputs; no such release exists, so the 404
+  # error must name the exact tag and asset URL — proving the normalization
+  run "$sb" --version v1.2.0-rc.1
+  chk_rc 1
+  chk_err "error:"
+  chk_err "v1.2.0-rc.1"
+  chk_err "opencode-rulebook-1.2.0-rc.1.zip"
+
+  # a missing leading v is added
+  run "$sb" --version 1.2.0-rc.1
+  chk_rc 1
+  chk_err "error:"
+  chk_err "v1.2.0-rc.1"
+  chk_err "opencode-rulebook-1.2.0-rc.1.zip"
 }
 
 test_05_local_install_latest() {
