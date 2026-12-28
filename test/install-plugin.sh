@@ -323,6 +323,55 @@ test_08_update_in_place() {
   [ ! -e "$p/opencode-rulebook" ] || fail "re-install nested a second tree"
 }
 
+test_09_refusals() {
+  local sb p before
+
+  # foreign directory at the destination (someone else's plugin)
+  sb="$(sandbox)"
+  p="$sb/proj/.opencode/plugins/opencode-rulebook"
+  mkdir -p "$p"
+  printf '{\n  "name": "someone-elses-plugin",\n  "version": "1.0.0"\n}\n' > "$p/package.json"
+  printf 'keepme\n' > "$p/precious.txt"
+  before="$(find "$p" -type f | sort)"
+  run "$sb"
+  chk_rc 1
+  chk_err "error:"
+  chk_err "$p"
+  [ "$(find "$p" -type f | sort)" = "$before" ] || fail "foreign dir was modified"
+  chk_gone "$p/precious.txt.bak"
+
+  # symlink at the destination
+  sb="$(sandbox)"
+  p="$sb/proj/.opencode/plugins/opencode-rulebook"
+  mkdir -p "$sb/proj/.opencode/plugins" "$sb/outside"
+  printf 'target\n' > "$sb/outside/file"
+  ln -s "$sb/outside" "$p"
+  run "$sb"
+  chk_rc 1
+  chk_err "error:"
+  chk_err "$p"
+  [ -L "$p" ] || fail "symlink at destination was replaced"
+  [ "$(readlink "$p")" = "$sb/outside" ] || fail "symlink target changed"
+
+  # regular file at the destination
+  sb="$(sandbox)"
+  p="$sb/proj/.opencode/plugins/opencode-rulebook"
+  mkdir -p "$sb/proj/.opencode/plugins"
+  printf 'not a plugin\n' > "$p"
+  run "$sb"
+  chk_rc 1
+  chk_err "error:"
+  chk_err "$p"
+  [ -f "$p" ] && [ "$(cat "$p")" = "not a plugin" ] || fail "file at destination was modified"
+
+  # a genuine previous install is NOT refused (sanity: owner check passes)
+  sb="$(sandbox)"
+  run "$sb"
+  chk_rc 0
+  run "$sb"
+  chk_rc 0
+}
+
 # --- runner ---
 
 run_one() {

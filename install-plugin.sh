@@ -123,8 +123,23 @@ else
 fi
 DEST="$DEST_ROOT/opencode-rulebook"
 mkdir -p "$DEST_ROOT"
-# re-runs update in place: replace any previous install
-[ ! -e "$DEST" ] || rm -rf "$DEST"
+
+# Refuse to touch anything that is not a plugin install we own, and update
+# genuine previous installs in place.
+if [ -L "$DEST" ]; then
+  err "refusing to replace symlink: $DEST"
+elif [ -e "$DEST" ]; then
+  [ -d "$DEST" ] || err "refusing to overwrite non-directory: $DEST"
+  OWNED=0
+  if [ -f "$DEST/package.json" ]; then
+    NAME="$(sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+      "$DEST/package.json" | sed -n '1p')"
+    [ "$NAME" = "opencode-rulebook" ] && OWNED=1
+  fi
+  [ "$OWNED" = 1 ] || err "refusing to touch foreign directory: $DEST"
+  rm -rf "$DEST"
+fi
+
 mv "$STAGED" "$DEST"
 
 printf 'installed  opencode-rulebook %s -> %s\n' "$VER" "$DEST"
