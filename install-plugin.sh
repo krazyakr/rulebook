@@ -86,3 +86,40 @@ if [ "$PINNED" = 1 ]; then
     *)  TAG="v$VERSION" ;;
   esac
 fi
+
+REPO="krazyakr/rulebook"
+
+# --- resolve the version to install ---
+if [ "$PINNED" = 0 ]; then
+  RESP="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" 2>/dev/null)" ||
+    err "latest release lookup failed"
+  TAG="$(printf '%s\n' "$RESP" | sed -n 's/.*"tag_name": "\([^"]*\)".*/\1/p' | sed -n '1p')"
+  [ -n "$TAG" ] || err "no release tag found"
+fi
+VER="${TAG#v}"
+
+# --- stage: download, extract, validate ---
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
+URL="https://github.com/$REPO/releases/download/$TAG/opencode-rulebook-$VER.zip"
+ZIP="$TMP/opencode-rulebook.zip"
+curl -fsSL -o "$ZIP" "$URL" || err "download failed: $URL"
+unzip -qq "$ZIP" -d "$TMP" || err "could not extract $ZIP"
+
+STAGED="$TMP/opencode-rulebook"
+[ -f "$STAGED/package.json" ] || err "staged package invalid: package.json missing"
+grep -qF 'opencode-rulebook' "$STAGED/package.json" ||
+  err "staged package invalid: not opencode-rulebook"
+[ -f "$STAGED/src/index.ts" ] || err "staged package invalid: src/index.ts missing"
+[ -d "$STAGED/content/skills" ] ||
+  err "staged package invalid: content/skills missing"
+
+# --- place (local install) ---
+DEST="$PWD/.opencode/plugins/opencode-rulebook"
+mkdir -p "$PWD/.opencode/plugins"
+mv "$STAGED" "$DEST"
+
+printf 'installed  opencode-rulebook %s -> %s\n' "$VER" "$DEST"
+printf 'note       OpenCode discovers plugins automatically — restart OpenCode (or save any config file) to load it.\n'
+printf 'note       plugin options (e.g. enforce: false) need a plugins entry in opencode.json(c) — directory installs carry none.\n'

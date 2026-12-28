@@ -195,6 +195,28 @@ test_04_version_validation() {
   [ ! -e "$sb/proj/.opencode" ] || fail "installed despite empty version"
 }
 
+test_05_local_install_latest() {
+  local sb
+  sb="$(sandbox)"
+
+  # bare run → latest release into <cwd>/.opencode/plugins/
+  run "$sb"
+  chk_rc 0
+  local p="$sb/proj/.opencode/plugins/opencode-rulebook"
+  chk_file "$p/package.json"
+  grep -qF 'opencode-rulebook' "$p/package.json" 2>/dev/null ||
+    fail "package.json is not opencode-rulebook"
+  chk_file "$p/src/index.ts"
+  chk_dir "$p/content/skills"
+  local n
+  n="$(ls "$p/content/skills" | wc -l)"
+  [ "$n" = 7 ] || fail "expected 7 skill dirs, got $n"
+  chk_out "installed"
+  chk_out "$p"
+  # staging cleaned up
+  [ -z "$(ls -A "$sb/tmp")" ] || fail "temp dir not cleaned"
+}
+
 # --- runner ---
 
 run_one() {
