@@ -27,6 +27,7 @@ Approval gates are defined per project. For each project the rulebook states whi
     docs/        Phase-by-phase guides, checklists, and templates
     skills/      Reusable agent skills for recurring tasks
     plugin/      OpenCode plugin package — the full pipeline for any OpenCode project
+    .github/     GitHub workflows — v* tags publish releases automatically
     install.sh   Install the rulebook into a project, or wire agent tooling in place
 
 ## For AI agents
