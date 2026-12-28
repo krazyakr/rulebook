@@ -17,6 +17,7 @@ FILTER="${1:-}"
 PASS=0
 FAIL=0
 SKIP=0
+DEFER=0
 CUR=""
 TFAILS=""
 SANDBOXES=""
@@ -625,15 +626,65 @@ printf 'Linux\n'"
   RUN_ENV=()
 }
 
+test_17_docs() {
+  # Phase 6 deliverable (README.md, INDEX.md, plugin/README.md one-liner,
+  # CHANGELOG Unreleased entry): the pipeline runs testing before docs, so
+  # this criterion is tracked but deferred — phase 6 replaces it with live
+  # assertions on the doc files.
+  DEFER=1
+}
+
+test_18_write_confinement() {
+  local sb stray top
+
+  sb="$(sandbox)"
+
+  # snapshot HOME and XDG before the cycle
+  find "$sb/home" | sort > "$sb/home.before"
+  find "$sb/xdg" | sort > "$sb/xdg.before"
+
+  # full cycle: install -> update -> uninstall (pinned: no API needed)
+  run "$sb" --version v0.1.0
+  chk_rc 0
+  run "$sb" --version v0.1.0
+  chk_rc 0
+  run "$sb" --uninstall
+  chk_rc 0
+
+  # HOME and XDG untouched by the whole cycle
+  find "$sb/home" | sort > "$sb/home.after"
+  diff -q "$sb/home.before" "$sb/home.after" >/dev/null 2>&1 ||
+    fail "HOME was modified outside the contract"
+  find "$sb/xdg" | sort > "$sb/xdg.after"
+  diff -q "$sb/xdg.before" "$sb/xdg.after" >/dev/null 2>&1 ||
+    fail "XDG_CONFIG_HOME was modified"
+
+  # cwd: only the (now empty) .opencode tree may remain — no stray files
+  stray="$(find "$sb/proj" -type f)"
+  [ -z "$stray" ] || fail "stray files in cwd: $stray"
+  top="$(ls -A "$sb/proj")"
+  case "$top" in
+    ""|.opencode) ;;
+    *) fail "unexpected top-level entries in cwd: $top" ;;
+  esac
+
+  # temp staging removed on every exit path
+  [ -z "$(ls -A "$sb/tmp")" ] || fail "temp staging dir not empty after exit"
+}
+
 # --- runner ---
 
 run_one() {
   local fn="$1"
   CUR="${fn#test_}"
   TFAILS=""
+  DEFER=0
   RUN_ENV=()
   "$fn"
-  if [ -z "$TFAILS" ]; then
+  if [ "$DEFER" = 1 ]; then
+    SKIP=$((SKIP + 1))
+    printf 'skip %s (deferred to a later phase)\n' "$CUR"
+  elif [ -z "$TFAILS" ]; then
     PASS=$((PASS + 1))
     printf 'ok   %s\n' "$CUR"
   else
