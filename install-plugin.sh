@@ -123,6 +123,8 @@ else
 fi
 DEST="$DEST_ROOT/opencode-rulebook"
 mkdir -p "$DEST_ROOT"
+# re-runs update in place: replace any previous install
+[ ! -e "$DEST" ] || rm -rf "$DEST"
 mv "$STAGED" "$DEST"
 
 printf 'installed  opencode-rulebook %s -> %s\n' "$VER" "$DEST"

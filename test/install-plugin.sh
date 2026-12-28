@@ -300,6 +300,29 @@ exec $realcurl \"\$@\""
   RUN_ENV=()
 }
 
+test_08_update_in_place() {
+  local sb
+  sb="$(sandbox)"
+  local p="$sb/proj/.opencode/plugins/opencode-rulebook"
+
+  # first install
+  run "$sb"
+  chk_rc 0
+  chk_file "$p/package.json"
+
+  # plant a marker from the "previous" install
+  printf 'stale\n' > "$p/MARKER"
+
+  # re-run must replace the tree in place
+  run "$sb"
+  chk_rc 0
+  chk_file "$p/package.json"
+  chk_file "$p/src/index.ts"
+  chk_gone "$p/MARKER"
+  # no nested re-install (mv into an existing dir would create this)
+  [ ! -e "$p/opencode-rulebook" ] || fail "re-install nested a second tree"
+}
+
 # --- runner ---
 
 run_one() {
