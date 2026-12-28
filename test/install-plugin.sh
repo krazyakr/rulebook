@@ -243,6 +243,63 @@ test_06_global_install() {
   chk_file "$sb/home/.config/opencode/plugins/opencode-rulebook/package.json"
 }
 
+# install_v010 <sandbox> — asserts the installed tree is version 0.1.0
+assert_v010() {
+  grep -q '"version": "0.1.0"' \
+    "$1/proj/.opencode/plugins/opencode-rulebook/package.json" 2>/dev/null ||
+    fail "expected opencode-rulebook 0.1.0: $2"
+}
+
+test_07_pinned_versions() {
+  local sb
+  local p
+
+  # --version v0.1.0
+  sb="$(sandbox)"
+  run "$sb" --version v0.1.0
+  chk_rc 0
+  assert_v010 "$sb" "--version v0.1.0"
+
+  # --version=0.1.0 (equals form, no leading v)
+  sb="$(sandbox)"
+  run "$sb" --version=0.1.0
+  chk_rc 0
+  assert_v010 "$sb" "--version=0.1.0"
+
+  # RULEBOOK_VERSION env
+  sb="$(sandbox)"
+  RUN_ENV=(RULEBOOK_VERSION=v0.1.0)
+  run "$sb"
+  chk_rc 0
+  assert_v010 "$sb" "RULEBOOK_VERSION env"
+  RUN_ENV=()
+
+  # flag wins over env (env pins a nonexistent version, flag pins v0.1.0)
+  sb="$(sandbox)"
+  RUN_ENV=(RULEBOOK_VERSION=v999.0.0)
+  run "$sb" --version v0.1.0
+  chk_rc 0
+  assert_v010 "$sb" "flag over env"
+  RUN_ENV=()
+
+  # pinned install makes no API call: a curl stub that fails on api.github.com
+  # must not break it (the download still goes through, delegated to real curl)
+  sb="$(sandbox)"
+  local bin="$sb/bin" realcurl
+  realcurl="$(command -v curl)"
+  mkdir -p "$bin"
+  writebin "$bin/curl" "#!/bin/sh
+case \"\$*\" in
+  *api.github.com*) exit 22 ;;
+esac
+exec $realcurl \"\$@\""
+  RUN_ENV=(PATH="$bin:$PATH")
+  run "$sb" --version v0.1.0
+  chk_rc 0
+  assert_v010 "$sb" "pinned skips the API"
+  RUN_ENV=()
+}
+
 # --- runner ---
 
 run_one() {
