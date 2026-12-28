@@ -28,4 +28,50 @@ jobs:
           TAG: ${{ inputs.tag || github.ref_name }}
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo "release logic lands in the next commit"
+          set -euo pipefail
+
+          # VERSION = the tag minus its leading "v". A prerelease identifier
+          # in it (e.g. 1.2.0-rc.1) marks the release as a prerelease.
+          VERSION="${TAG#v}"
+          PRERELEASE=""
+          case "$VERSION" in
+            *-*) PRERELEASE="--prerelease" ;;
+          esac
+
+          # Release notes = the "## [VERSION]" section of this ref's
+          # CHANGELOG.md: the version's own header line and any following
+          # sections are excluded. Literal index() match — versions contain
+          # dots, so no regex pitfalls. A missing CHANGELOG.md, a missing
+          # section, or a whitespace-only section leaves the notes empty;
+          # the release then falls back to GitHub-generated notes so it is
+          # never empty.
+          NOTES="extracted-notes.md"
+          : > "$NOTES"
+          if [ -f CHANGELOG.md ]; then
+            awk -v ver="$VERSION" '
+              index($0, "## [" ver "]") == 1 { found = 1; next }
+              found && /^## / { exit }
+              found { print }
+            ' CHANGELOG.md > "$NOTES"
+          fi
+          if ! grep -q '[^[:space:]]' "$NOTES"; then
+            : > "$NOTES"  # whitespace-only counts as missing
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Idempotent re-runs: update the existing release instead of
+            # failing. With no usable changelog section, its existing notes
+            # are left untouched.
+            if [ -s "$NOTES" ]; then
+              # Unquoted $PRERELEASE is intentional: empty, or one flag.
+              gh release edit "$TAG" --notes-file "$NOTES" $PRERELEASE
+            else
+              echo "Release $TAG already exists; CHANGELOG.md has no usable section for $VERSION — keeping its notes."
+            fi
+          else
+            if [ -s "$NOTES" ]; then
+              gh release create "$TAG" --notes-file "$NOTES" $PRERELEASE
+            else
+              gh release create "$TAG" --generate-notes $PRERELEASE
+            fi
+          fi
