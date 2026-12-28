@@ -1,0 +1,107 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to (re)create or update the release for"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the tagged commit
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Create or update the release
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          # VERSION = the tag minus its leading "v". A prerelease identifier
+          # in it (e.g. 1.2.0-rc.1) marks the release as a prerelease.
+          VERSION="${TAG#v}"
+          PRERELEASE=""
+          case "$VERSION" in
+            *-*) PRERELEASE="--prerelease" ;;
+          esac
+
+          # Release notes = the "## [VERSION]" section of this ref's
+          # CHANGELOG.md: the version's own header line and any following
+          # sections are excluded. Literal index() match — versions contain
+          # dots, so no regex pitfalls. A missing CHANGELOG.md, a missing
+          # section, or a whitespace-only section leaves the notes empty;
+          # the release then falls back to GitHub-generated notes so it is
+          # never empty.
+          NOTES="extracted-notes.md"
+          : > "$NOTES"
+          if [ -f CHANGELOG.md ]; then
+            awk -v ver="$VERSION" '
+              index($0, "## [" ver "]") == 1 { found = 1; next }
+              found && /^## / { exit }
+              found { print }
+            ' CHANGELOG.md > "$NOTES"
+          fi
+          if ! grep -q '[^[:space:]]' "$NOTES"; then
+            : > "$NOTES"  # whitespace-only counts as missing
+          fi
+
+          # Criterion 11 — release artifact: a zip of the plugin's required
+          # files, built from THIS (tagged) tree so it always matches the
+          # release point. Layout: one top-level opencode-rulebook/ holding
+          # package.json, package-lock.json, src/, content/ — the runtime set
+          # the package's own `files` field declares, plus the lockfile so the
+          # target can `npm ci` / `npm install` reproducibly. No node_modules:
+          # OpenCode resolves @opencode/plugin for directory plugins, and the
+          # target installs dependencies locally if it wants them.
+          ARTIFACT=""
+          if [ -f plugin/package.json ]; then
+            ARTIFACT_NAME="opencode-rulebook-${VERSION}.zip"
+            STAGE="$(mktemp -d)"
+            mkdir -p "$STAGE/opencode-rulebook"
+            cp plugin/package.json "$STAGE/opencode-rulebook/"
+            if [ -f plugin/package-lock.json ]; then
+              cp plugin/package-lock.json "$STAGE/opencode-rulebook/"
+            fi
+            cp -R plugin/src plugin/content "$STAGE/opencode-rulebook/"
+            (cd "$STAGE" && zip -qr "$ARTIFACT_NAME" opencode-rulebook)
+            ARTIFACT="$STAGE/$ARTIFACT_NAME"
+          else
+            echo "No plugin/package.json in the $TAG tree — skipping the release artifact."
+          fi
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Idempotent re-runs: update the existing release instead of
+            # failing. With no usable changelog section, its existing notes
+            # are left untouched.
+            if [ -s "$NOTES" ]; then
+              # Unquoted $PRERELEASE is intentional: empty, or one flag.
+              gh release edit "$TAG" --notes-file "$NOTES" $PRERELEASE
+            else
+              echo "Release $TAG already exists; CHANGELOG.md has no usable section for $VERSION — keeping its notes."
+            fi
+          else
+            if [ -s "$NOTES" ]; then
+              gh release create "$TAG" --notes-file "$NOTES" $PRERELEASE
+            else
+              gh release create "$TAG" --generate-notes $PRERELEASE
+            fi
+          fi
+
+          if [ -n "$ARTIFACT" ]; then
+            # Idempotent asset replacement: --clobber overwrites a same-named
+            # asset from a previous run instead of failing.
+            gh release upload "$TAG" "$ARTIFACT" --clobber
+          fi

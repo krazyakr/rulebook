@@ -6,6 +6,22 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Automatic GitHub Releases:** pushing a `v*` tag now publishes the repo's
+  release automatically (`.github/workflows/release.yml`) — notes are the
+  matching CHANGELOG section for the tag's version (GitHub-generated notes as
+  a fallback), tags with a prerelease identifier are marked as prereleases,
+  and re-runs update the existing release instead of failing. A
+  `workflow_dispatch` input allows manual runs, e.g. backfilling a release
+  for an existing tag.
+- **Release artifact:** every release carries `opencode-rulebook-<version>.zip`
+  — the plugin's runtime files (`package.json`, `package-lock.json`, `src/`,
+  `content/`) under a single top-level folder, built from the tagged commit.
+  Ready for download, unzip, and install; dependencies are installed on the
+  target with `npm install` (the lockfile ships for reproducibility), and
+  nothing else — no `node_modules`, no dev files — is in the archive.
+
 ## [0.1.0] - 2026-12-28
 
 ### Added
