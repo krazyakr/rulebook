@@ -7,3 +7,57 @@
 #   curl -fsSL https://raw.githubusercontent.com/krazyakr/rulebook/main/install-plugin.sh | bash
 #
 set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+usage: install-plugin.sh [options]
+
+Install the opencode-rulebook OpenCode plugin — the rulebook pipeline
+for any OpenCode project.
+
+options:
+  --global, -g      install for every project (~/.config/opencode/plugins/)
+  --version <tag>   install a specific release, e.g. v0.1.0 (env: RULEBOOK_VERSION)
+  --with-deps       also install npm dependencies inside the plugin directory
+  --uninstall       remove an existing installation (add --global for the global one)
+  -h, --help        show this help and exit
+
+Without options, the latest release is installed into the current
+directory's .opencode/plugins/ — OpenCode discovers it automatically.
+
+examples:
+  curl -fsSL https://raw.githubusercontent.com/krazyakr/rulebook/main/install-plugin.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/krazyakr/rulebook/main/install-plugin.sh | bash -s -- --global
+  curl -fsSL https://raw.githubusercontent.com/krazyakr/rulebook/main/install-plugin.sh | bash -s -- --version v0.1.0
+  ./install-plugin.sh --uninstall --global
+EOF
+}
+
+err() {
+  printf 'error: %s\n' "$1" >&2
+  exit 1
+}
+
+GLOBAL=0
+UNINSTALL=0
+WITH_DEPS=0
+PINNED=0
+VERSION=""
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --global|-g) GLOBAL=1; shift ;;
+    --with-deps) WITH_DEPS=1; shift ;;
+    --uninstall) UNINSTALL=1; shift ;;
+    -h|--help)   usage; exit 0 ;;
+    --version=*) PINNED=1; VERSION="${1#--version=}"; shift ;;
+    --version)
+      [ $# -ge 2 ] || err "--version needs a value"
+      PINNED=1
+      VERSION="$2"
+      shift 2
+      ;;
+    -*) printf 'error: unknown option: %s\n' "$1" >&2; usage >&2; exit 1 ;;
+    *)  printf 'error: unexpected argument: %s\n' "$1" >&2; usage >&2; exit 1 ;;
+  esac
+done

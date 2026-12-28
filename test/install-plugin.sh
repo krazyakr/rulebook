@@ -110,6 +110,40 @@ test_01_structure() {
   ! grep -qw 'eval' "$SCRIPT" || fail "contains eval"
 }
 
+test_02_help_and_args() {
+  local sb
+  sb="$(sandbox)"
+
+  # --help → usage on stdout, exit 0
+  run "$sb" --help
+  chk_rc 0
+  chk_out "usage:"
+  chk_out "--global"
+  chk_out "--version"
+  chk_out "--with-deps"
+  chk_out "--uninstall"
+  chk_out "RULEBOOK_VERSION"
+  chk_out "raw.githubusercontent.com/krazyakr/rulebook/main/install-plugin.sh"
+  chk_out "bash -s --"
+  [ -s "$sb/out" ] || fail "--help printed nothing"
+
+  # -h behaves the same
+  run "$sb" -h
+  chk_rc 0
+  chk_out "usage:"
+
+  # unknown flag → error on stderr + usage, exit 1
+  run "$sb" --bogus
+  chk_rc 1
+  chk_err "error:"
+  chk_err "usage:"
+
+  # positional argument → error, exit 1
+  run "$sb" some/path
+  chk_rc 1
+  chk_err "error:"
+}
+
 # --- runner ---
 
 run_one() {
