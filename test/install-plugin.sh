@@ -1,0 +1,139 @@
+#!/usr/bin/env bash
+#
+# Tests for install-plugin.sh — live, sandboxed, dependency-free.
+#
+# Usage:
+#   ./test/install-plugin.sh [filter]    run tests whose name contains <filter>
+#
+# Needs: network access (GitHub releases), curl, and (for the deps test) npm.
+# Every test runs in its own sandbox: HOME, project cwd, TMPDIR, and
+# XDG_CONFIG_HOME are redirected, so nothing touches the real system.
+set -uo pipefail
+
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+SCRIPT="$REPO/install-plugin.sh"
+FILTER="${1:-}"
+
+PASS=0
+FAIL=0
+SKIP=0
+CUR=""
+TFAILS=""
+SANDBOXES=""
+
+# --- sandbox & run helpers ---
+
+sandbox() {
+  local d
+  d="$(mktemp -d "${TMPDIR:-/tmp}/rbtest.XXXXXX")"
+  mkdir -p "$d/home" "$d/proj" "$d/tmp" "$d/xdg"
+  SANDBOXES="$SANDBOXES $d"
+  printf '%s\n' "$d"
+}
+
+# run <sandbox> [args...] — runs the script in the sandbox; sets RC, OUT, ERR
+RUN_ENV=()
+run() {
+  local sb="$1"
+  shift
+  (
+    cd "$sb/proj" &&
+    env HOME="$sb/home" TMPDIR="$sb/tmp" XDG_CONFIG_HOME="$sb/xdg" \
+      ${RUN_ENV[@]+"${RUN_ENV[@]}"} \
+      bash "$SCRIPT" "$@" >"$sb/out" 2>"$sb/err"
+  )
+  RC=$?
+  OUT="$(cat "$sb/out")"
+  ERR="$(cat "$sb/err")"
+}
+
+# linktools <sandbox-subdir> <tool>... — fakebin of symlinks to real tools
+linktools() {
+  local sb="$1" d
+  shift
+  d="$sb/$1"
+  shift
+  mkdir -p "$d"
+  local t
+  for t in "$@"; do
+    ln -sf "$(command -v "$t")" "$d/$t"
+  done
+  printf '%s\n' "$d"
+}
+
+# writebin <path> <shebang-safe-body...> — creates an executable stub
+writebin() {
+  local p="$1"
+  shift
+  printf '%s\n' "$@" >"$p"
+  chmod +x "$p"
+}
+
+# --- assertions (append to TFAILS; test is ok only when TFAILS is empty) ---
+
+fail() { TFAILS="$TFAILS
+  - $1"; }
+
+chk_rc() {
+  [ "$RC" = "$1" ] || fail "exit code: want $1, got $RC (stderr: $(printf '%s' "$ERR" | head -c 200))"
+}
+
+chk_out() {
+  printf '%s' "$OUT" | grep -qF -- "$1" || fail "stdout missing: $1"
+}
+
+chk_err() {
+  printf '%s' "$ERR" | grep -qF -- "$1" || fail "stderr missing: $1"
+}
+
+chk_file() {
+  [ -f "$1" ] || fail "missing file: $1"
+}
+
+chk_dir() {
+  [ -d "$1" ] || fail "missing dir: $1"
+}
+
+chk_gone() {
+  [ ! -e "$1" ] || fail "should not exist: $1"
+}
+
+# --- test cases ---
+
+test_01_structure() {
+  chk_file "$SCRIPT"
+  [ -x "$SCRIPT" ] || fail "not executable"
+  head -1 "$SCRIPT" | grep -qxF '#!/usr/bin/env bash' || fail "bad shebang"
+  grep -q '^set -euo pipefail$' "$SCRIPT" || fail "missing set -euo pipefail"
+  bash -n "$SCRIPT" || fail "syntax error (bash -n)"
+  ! grep -qw 'sudo' "$SCRIPT" || fail "contains sudo"
+  ! grep -qw 'eval' "$SCRIPT" || fail "contains eval"
+}
+
+# --- runner ---
+
+run_one() {
+  local fn="$1"
+  CUR="${fn#test_}"
+  TFAILS=""
+  RUN_ENV=()
+  "$fn"
+  if [ -z "$TFAILS" ]; then
+    PASS=$((PASS + 1))
+    printf 'ok   %s\n' "$CUR"
+  else
+    FAIL=$((FAIL + 1))
+    printf 'FAIL %s%s\n' "$CUR" "$TFAILS"
+  fi
+}
+
+for fn in $(declare -F | sed -n 's/^declare -f //p' | grep '^test_' | sort); do
+  case "$fn" in
+    *"$FILTER"*) run_one "$fn" ;;
+  esac
+done
+
+rm -rf $SANDBOXES
+
+printf '\n%d passed, %d failed, %d skipped\n' "$PASS" "$FAIL" "$SKIP"
+[ "$FAIL" -eq 0 ]
