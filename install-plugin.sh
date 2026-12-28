@@ -38,6 +38,29 @@ err() {
   exit 1
 }
 
+# dest_state <path> — classify a destination path; sets DEST_STATE to one of:
+# absent | ours | foreign | symlink | file
+dest_state() {
+  local d="$1" name
+  if [ -L "$d" ]; then
+    DEST_STATE=symlink
+  elif [ ! -e "$d" ]; then
+    DEST_STATE=absent
+  elif [ ! -d "$d" ]; then
+    DEST_STATE=file
+  elif [ -f "$d/package.json" ]; then
+    name="$(sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
+      "$d/package.json" | sed -n '1p')"
+    if [ "$name" = "opencode-rulebook" ]; then
+      DEST_STATE=ours
+    else
+      DEST_STATE=foreign
+    fi
+  else
+    DEST_STATE=foreign
+  fi
+}
+
 GLOBAL=0
 UNINSTALL=0
 WITH_DEPS=0
@@ -72,6 +95,39 @@ fi
 if [ "$UNINSTALL" = 1 ]; then
   [ "$PINNED" = 0 ] || err "--uninstall cannot be combined with --version (or RULEBOOK_VERSION)"
   [ "$WITH_DEPS" = 0 ] || err "--uninstall cannot be combined with --with-deps"
+fi
+
+# --- destination ---
+if [ "$GLOBAL" = 1 ]; then
+  DEST_ROOT="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugins"
+else
+  DEST_ROOT="$PWD/.opencode/plugins"
+fi
+DEST="$DEST_ROOT/opencode-rulebook"
+
+# --- uninstall: remove the managed install (no network, no downloads) ---
+if [ "$UNINSTALL" = 1 ]; then
+  dest_state "$DEST"
+  case "$DEST_STATE" in
+    absent)
+      printf 'nothing to remove — %s is not installed\n' "$DEST"
+      exit 0
+      ;;
+    ours)
+      rm -rf "$DEST"
+      printf 'removed    %s\n' "$DEST"
+      exit 0
+      ;;
+    symlink)
+      err "refusing to remove symlink: $DEST — remove the link manually"
+      ;;
+    foreign)
+      err "refusing to remove foreign directory: $DEST — move it aside manually"
+      ;;
+    file)
+      err "refusing to remove non-directory: $DEST"
+      ;;
+  esac
 fi
 
 # --- version: validate the raw input, then normalize the leading "v" ---
@@ -116,29 +172,18 @@ grep -qF 'opencode-rulebook' "$STAGED/package.json" ||
   err "staged package invalid: content/skills missing"
 
 # --- place ---
-if [ "$GLOBAL" = 1 ]; then
-  DEST_ROOT="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugins"
-else
-  DEST_ROOT="$PWD/.opencode/plugins"
-fi
-DEST="$DEST_ROOT/opencode-rulebook"
 mkdir -p "$DEST_ROOT"
 
-# Refuse to touch anything that is not a plugin install we own, and update
-# genuine previous installs in place.
-if [ -L "$DEST" ]; then
-  err "refusing to replace symlink: $DEST"
-elif [ -e "$DEST" ]; then
-  [ -d "$DEST" ] || err "refusing to overwrite non-directory: $DEST"
-  OWNED=0
-  if [ -f "$DEST/package.json" ]; then
-    NAME="$(sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
-      "$DEST/package.json" | sed -n '1p')"
-    [ "$NAME" = "opencode-rulebook" ] && OWNED=1
-  fi
-  [ "$OWNED" = 1 ] || err "refusing to touch foreign directory: $DEST"
-  rm -rf "$DEST"
-fi
+# Refuse to touch anything that is not a plugin install we own; genuine
+# previous installs are replaced in place (the update path).
+dest_state "$DEST"
+case "$DEST_STATE" in
+  absent)  ;;
+  ours)    rm -rf "$DEST" ;;
+  symlink) err "refusing to replace symlink: $DEST" ;;
+  foreign) err "refusing to touch foreign directory: $DEST — move it aside manually" ;;
+  file)    err "refusing to overwrite non-directory: $DEST" ;;
+esac
 
 mv "$STAGED" "$DEST"
 

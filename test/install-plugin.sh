@@ -372,6 +372,72 @@ test_09_refusals() {
   chk_rc 0
 }
 
+test_10_uninstall() {
+  local sb p
+
+  # managed install → removed, exit 0; second run → "nothing to remove", exit 0
+  sb="$(sandbox)"
+  p="$sb/proj/.opencode/plugins/opencode-rulebook"
+  run "$sb"
+  chk_rc 0
+  chk_dir "$p"
+  run "$sb" --uninstall
+  chk_rc 0
+  chk_gone "$p"
+  run "$sb" --uninstall
+  chk_rc 0
+  chk_out "nothing to remove"
+
+  # global uninstall
+  sb="$(sandbox)"
+  RUN_ENV=(XDG_CONFIG_HOME="$sb/xdg")
+  run "$sb" --global
+  chk_rc 0
+  chk_dir "$sb/xdg/opencode/plugins/opencode-rulebook"
+  run "$sb" --global --uninstall
+  chk_rc 0
+  chk_gone "$sb/xdg/opencode/plugins/opencode-rulebook"
+  RUN_ENV=()
+
+  # foreign dir → refuse, exit 1, intact
+  sb="$(sandbox)"
+  p="$sb/proj/.opencode/plugins/opencode-rulebook"
+  mkdir -p "$p"
+  printf '{\n  "name": "someone-elses-plugin"\n}\n' > "$p/package.json"
+  run "$sb" --uninstall
+  chk_rc 1
+  chk_err "error:"
+  chk_file "$p/package.json"
+
+  # symlink → refuse, exit 1, link intact
+  sb="$(sandbox)"
+  p="$sb/proj/.opencode/plugins/opencode-rulebook"
+  mkdir -p "$sb/proj/.opencode/plugins" "$sb/outside"
+  ln -s "$sb/outside" "$p"
+  run "$sb" --uninstall
+  chk_rc 1
+  chk_err "error:"
+  [ -L "$p" ] || fail "symlink was removed"
+
+  # uninstall makes no network call: a curl stub that always fails must not
+  # matter (nothing to download)
+  sb="$(sandbox)"
+  p="$sb/proj/.opencode/plugins/opencode-rulebook"
+  run "$sb"
+  chk_rc 0
+  local bin="$sb/bin" realcurl
+  realcurl="$(command -v curl)"
+  mkdir -p "$bin"
+  writebin "$bin/curl" "#!/bin/sh
+echo 'curl should not run during uninstall' >&2
+exit 22"
+  RUN_ENV=(PATH="$bin:/usr/bin:/bin")
+  run "$sb" --uninstall
+  chk_rc 0
+  chk_gone "$p"
+  RUN_ENV=()
+}
+
 # --- runner ---
 
 run_one() {
