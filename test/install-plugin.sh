@@ -573,6 +573,27 @@ test_13_asset_missing() {
   chk_gone "$sb/proj/.opencode"
 }
 
+test_14_curl_pipe_bash() {
+  local sb
+  sb="$(sandbox)"
+  local p="$sb/proj/.opencode/plugins/opencode-rulebook"
+
+  # the script arrives via stdin (the curl | bash contract) and installs from a
+  # sandboxed cwd — proving no stdin reads and no repo-context dependency
+  (
+    cd "$sb/proj" &&
+      env HOME="$sb/home" TMPDIR="$sb/tmp" \
+        curl -fsSL "file://$SCRIPT" | bash -s -- --version v0.1.0
+  ) >"$sb/out" 2>"$sb/err"
+  RC=$?
+  OUT="$(cat "$sb/out")"
+  ERR="$(cat "$sb/err")"
+  chk_rc 0
+  chk_file "$p/package.json"
+  chk_file "$p/src/index.ts"
+  chk_out "installed"
+}
+
 # --- runner ---
 
 run_one() {
