@@ -1,0 +1,182 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { decideEnforcement } from "../src/enforce.ts";
+import type { TaskState } from "../src/state.ts";
+
+const PROJECT = "/home/dev/project";
+
+function task(over: Partial<TaskState> = {}): TaskState {
+  return {
+    slug: "demo-task",
+    artifacts: ["discovery.md", "spec.md"],
+    furthestPhase: 3,
+    spec: "draft",
+    docsGate: "absent",
+    releaseGate: "absent",
+    latestMtime: 0,
+    ...over,
+  };
+}
+
+const CTX = { projectDir: PROJECT, enforce: true };
+
+test("criterion 11 (amended): draft spec denies edit/bash/shell outside .rulebook/, message names the task", () => {
+  const tasks = [task()];
+  const denied = decideEnforcement(tasks, { action: "edit", resources: ["src/app.ts"] }, CTX);
+  assert.equal(denied.deny, true);
+  assert.match(denied.message!, /demo-task/);
+  assert.match(denied.message!, /spec/i);
+  assert.match(denied.message!, /ask the human|human approval/i);
+
+  const deniedBash = decideEnforcement(
+    tasks,
+    { action: "bash", resources: ["npm test"] },
+    CTX,
+  );
+  assert.equal(deniedBash.deny, true);
+
+  // Amendment 1: OpenCode v2.5.1 reports shell executions as action "shell"
+  // with the command string as resource (verified live). A command string
+  // never resolves under .rulebook/ → denied while the gate is armed.
+  const deniedShell = decideEnforcement(
+    tasks,
+    { action: "shell", resources: ["echo hello-rulebook"] },
+    CTX,
+  );
+  assert.equal(deniedShell.deny, true);
+  assert.match(deniedShell.message!, /demo-task/);
+  assert.match(deniedShell.message!, /ask the human|human approval/i);
+});
+
+test("amendment 1: shell evaluations follow the same gate semantics as edit", () => {
+  // armed + empty resources → deny (fail closed)
+  assert.equal(
+    decideEnforcement([task()], { action: "shell", resources: [] }, CTX).deny,
+    true,
+  );
+  // approved spec → shell allowed
+  assert.equal(
+    decideEnforcement(
+      [task({ spec: "approved" })],
+      { action: "shell", resources: ["npm test"] },
+      CTX,
+    ).deny,
+    false,
+  );
+  // gate not armed (no tasks) → shell allowed
+  assert.equal(
+    decideEnforcement([], { action: "shell", resources: ["npm test"] }, CTX).deny,
+    false,
+  );
+  // enforce: false → shell allowed
+  assert.equal(
+    decideEnforcement(
+      [task()],
+      { action: "shell", resources: ["npm test"] },
+      { projectDir: PROJECT, enforce: false },
+    ).deny,
+    false,
+  );
+});
+
+test("criterion 11: resources under .rulebook/ are allowed", () => {
+  const tasks = [task()];
+  const allowed = decideEnforcement(
+    tasks,
+    { action: "edit", resources: [`${PROJECT}/.rulebook/demo-task/spec.md`] },
+    CTX,
+  );
+  assert.equal(allowed.deny, false);
+
+  const allowedRel = decideEnforcement(
+    tasks,
+    { action: "edit", resources: [".rulebook/demo-task/implementation.md"] },
+    CTX,
+  );
+  assert.equal(allowedRel.deny, false);
+});
+
+test("criterion 11: mixed resources deny if any is outside .rulebook/", () => {
+  const denied = decideEnforcement(
+    [task()],
+    {
+      action: "edit",
+      resources: [`${PROJECT}/.rulebook/demo-task/spec.md`, "src/other.ts"],
+    },
+    CTX,
+  );
+  assert.equal(denied.deny, true);
+});
+
+test("criterion 11: path escape via .. is denied", () => {
+  const denied = decideEnforcement(
+    [task()],
+    { action: "edit", resources: [`${PROJECT}/.rulebook/../src/app.ts`] },
+    CTX,
+  );
+  assert.equal(denied.deny, true);
+});
+
+test("criterion 11: empty resources deny while the gate is armed", () => {
+  const denied = decideEnforcement(
+    [task()],
+    { action: "bash", resources: [] },
+    CTX,
+  );
+  assert.equal(denied.deny, true);
+});
+
+test("criterion 12: approved spec, no tasks, enforce:false → no denial", () => {
+  const approved = decideEnforcement(
+    [task({ spec: "approved" })],
+    { action: "edit", resources: ["src/app.ts"] },
+    CTX,
+  );
+  assert.equal(approved.deny, false);
+
+  const noTasks = decideEnforcement([], { action: "edit", resources: ["x"] }, CTX);
+  assert.equal(noTasks.deny, false);
+
+  const optedOut = decideEnforcement(
+    [task()],
+    { action: "edit", resources: ["src/app.ts"] },
+    { projectDir: PROJECT, enforce: false },
+  );
+  assert.equal(optedOut.deny, false);
+});
+
+test("criterion 12/13: other actions untouched; spec absent does not arm the gate", () => {
+  assert.equal(
+    decideEnforcement([task()], { action: "read", resources: ["x"] }, CTX).deny,
+    false,
+  );
+  assert.equal(
+    decideEnforcement([task()], { action: "websearch", resources: [] }, CTX).deny,
+    false,
+  );
+  // spec.md absent (e.g. only discovery exists) → no implementation to block
+  assert.equal(
+    decideEnforcement([task({ spec: "absent" })], { action: "edit", resources: ["x"] }, CTX).deny,
+    false,
+  );
+});
+
+test("criterion 13: unknown spec status (unprovable approval) fires the gate", () => {
+  const denied = decideEnforcement(
+    [task({ spec: "unknown" })],
+    { action: "edit", resources: ["src/app.ts"] },
+    CTX,
+  );
+  assert.equal(denied.deny, true);
+  assert.match(denied.message!, /demo-task/);
+});
+
+test("most recent task decides: an older approved task does not unblock", () => {
+  const tasks = [
+    task({ slug: "old-approved", spec: "approved", latestMtime: 100 }),
+    task({ slug: "new-draft", spec: "draft", latestMtime: 200 }),
+  ];
+  const denied = decideEnforcement(tasks, { action: "edit", resources: ["x"] }, CTX);
+  assert.equal(denied.deny, true);
+  assert.match(denied.message!, /new-draft/);
+});

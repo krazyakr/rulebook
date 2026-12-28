@@ -6,7 +6,7 @@ Table of contents for this rulebook. **Agents: start here.**
 
 1. Identify the current phase of the task.
 2. Open that phase's document and follow its rules and checklist.
-3. Load only what is relevant — do not read the entire rulebook into context.
+3. Load only what is relevant — do not read the entire rulebook into context. The budget is generous even for low-sized windows (up to 256k tokens): the whole rulebook is ~14k tokens, and a phase's working set is ~3.5k tokens.
 
 ## Conventions
 
@@ -78,3 +78,7 @@ Tool wiring is explicit — select the tools the project actually uses:
 | `--all` | everything above |
 
 The rulebook itself and `AGENTS.md` (the universal entry point) are always installed, and `.rulebook/` is always added to `.gitignore` — options only add tool-specific skill wiring; with no options, only the rulebook + `AGENTS.md` are installed. Existing project files are never overwritten — at worst, a pointer is appended. Re-run after rulebook updates to refresh; `./install.sh [options] .` wires the rulebook repo itself.
+
+### OpenCode plugin
+
+`plugin/` packages the rulebook as an OpenCode plugin (`opencode-rulebook`): the 7 pipeline skills (deduplicated against discovered skills), detection-gated instruction injection, a `/rulebook` command, a `rulebook_status` agent tool, and spec-gate enforcement. Install and options: [`plugin/README.md`](plugin/README.md).

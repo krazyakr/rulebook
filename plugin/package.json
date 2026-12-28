@@ -1,0 +1,26 @@
+{
+  "name": "opencode-rulebook",
+  "version": "0.1.0",
+  "description": "OpenCode plugin: the seven-phase rulebook pipeline as skills, commands, tools, and gate enforcement",
+  "type": "module",
+  "license": "MIT",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "files": [
+    "src",
+    "content"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "sync": "./sync-content.sh"
+  },
+  "dependencies": {
+    "@opencode/plugin": "^2.5.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "^5.7.0"
+  }
+}
