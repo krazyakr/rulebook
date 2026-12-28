@@ -78,3 +78,7 @@ Tool wiring is explicit — select the tools the project actually uses:
 | `--all` | everything above |
 
 The rulebook itself and `AGENTS.md` (the universal entry point) are always installed, and `.rulebook/` is always added to `.gitignore` — options only add tool-specific skill wiring; with no options, only the rulebook + `AGENTS.md` are installed. Existing project files are never overwritten — at worst, a pointer is appended. Re-run after rulebook updates to refresh; `./install.sh [options] .` wires the rulebook repo itself.
+
+### OpenCode plugin
+
+`plugin/` packages the rulebook as an OpenCode plugin (`opencode-rulebook`): the 7 pipeline skills (deduplicated against discovered skills), detection-gated instruction injection, a `/rulebook` command, a `rulebook_status` agent tool, and spec-gate enforcement. Install and options: [`plugin/README.md`](plugin/README.md).
