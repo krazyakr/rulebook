@@ -167,6 +167,34 @@ test_03_uninstall_conflicts() {
   chk_err "error:"
 }
 
+test_04_version_validation() {
+  local sb
+  sb="$(sandbox)"
+
+  # malformed versions → exit 1, error, nothing installed
+  run "$sb" --version ../evil
+  chk_rc 1
+  chk_err "error:"
+  [ ! -e "$sb/proj/.opencode" ] || fail "installed despite invalid version"
+
+  run "$sb" --version "v 0.1"
+  chk_rc 1
+  chk_err "error:"
+
+  run "$sb" --version -x
+  chk_rc 1
+  chk_err "error:"
+
+  run "$sb" --version=-x
+  chk_rc 1
+  chk_err "error:"
+
+  run "$sb" --version=
+  chk_rc 1
+  chk_err "error:"
+  [ ! -e "$sb/proj/.opencode" ] || fail "installed despite empty version"
+}
+
 # --- runner ---
 
 run_one() {

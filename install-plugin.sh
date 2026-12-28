@@ -73,3 +73,16 @@ if [ "$UNINSTALL" = 1 ]; then
   [ "$PINNED" = 0 ] || err "--uninstall cannot be combined with --version (or RULEBOOK_VERSION)"
   [ "$WITH_DEPS" = 0 ] || err "--uninstall cannot be combined with --with-deps"
 fi
+
+# --- version: validate the raw input, then normalize the leading "v" ---
+TAG=""
+if [ "$PINNED" = 1 ]; then
+  [ -n "$VERSION" ] || err "empty version"
+  case "$VERSION" in
+    [!v0-9]*|*[!A-Za-z0-9._-]*) err "invalid version: $VERSION" ;;
+  esac
+  case "$VERSION" in
+    v*) TAG="$VERSION" ;;
+    *)  TAG="v$VERSION" ;;
+  esac
+fi
