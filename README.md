@@ -2,6 +2,8 @@
 
 A tool-agnostic rulebook for developing software projects with AI agent assistance — written to be used equally by humans and agents.
 
+Optimized for low-sized context windows (up to 256k tokens): the entire rulebook is ~57 KB (~14k tokens), and a single phase's working set is ~14 KB (~3.5k tokens) — each phase loads only its own documents, leaving most of the window for the work itself.
+
 ## Workflow
 
 Work proceeds through phases, scaled to the size of the task: small changes take a lightweight path, while larger projects follow the full pipeline.

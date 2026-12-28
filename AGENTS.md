@@ -5,6 +5,10 @@ software development — discovery, architecture, spec, implementation, testing,
 documentation, deployment — with human approval gates. Every agent, on every tool,
 works the pipeline.
 
+**Context budget:** the rulebook is optimized for low-sized context windows (up to 256k
+tokens) — the entire rulebook is ~14k tokens and a single phase's working set ~3.5k. Load
+only the current phase's document and skill — not the whole rulebook.
+
 ## Where the rulebook lives
 
 The rulebook root is the directory containing `INDEX.md`, `docs/`, and `skills/`:
