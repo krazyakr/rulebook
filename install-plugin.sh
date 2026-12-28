@@ -61,3 +61,15 @@ while [ $# -gt 0 ]; do
     *)  printf 'error: unexpected argument: %s\n' "$1" >&2; usage >&2; exit 1 ;;
   esac
 done
+
+# env fallback for --version (the flag wins)
+if [ "$PINNED" = 0 ] && [ -n "${RULEBOOK_VERSION:-}" ]; then
+  PINNED=1
+  VERSION="$RULEBOOK_VERSION"
+fi
+
+# --uninstall takes no version and installs no dependencies
+if [ "$UNINSTALL" = 1 ]; then
+  [ "$PINNED" = 0 ] || err "--uninstall cannot be combined with --version (or RULEBOOK_VERSION)"
+  [ "$WITH_DEPS" = 0 ] || err "--uninstall cannot be combined with --with-deps"
+fi

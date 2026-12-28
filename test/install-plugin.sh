@@ -144,6 +144,29 @@ test_02_help_and_args() {
   chk_err "error:"
 }
 
+test_03_uninstall_conflicts() {
+  local sb
+  sb="$(sandbox)"
+
+  run "$sb" --uninstall --version v0.1.0
+  chk_rc 1
+  chk_err "error:"
+
+  run "$sb" --uninstall --version=v0.1.0
+  chk_rc 1
+  chk_err "error:"
+
+  RUN_ENV=(RULEBOOK_VERSION=v0.1.0)
+  run "$sb" --uninstall
+  chk_rc 1
+  chk_err "error:"
+
+  RUN_ENV=()
+  run "$sb" --uninstall --with-deps
+  chk_rc 1
+  chk_err "error:"
+}
+
 # --- runner ---
 
 run_one() {
