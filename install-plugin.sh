@@ -115,9 +115,14 @@ grep -qF 'opencode-rulebook' "$STAGED/package.json" ||
 [ -d "$STAGED/content/skills" ] ||
   err "staged package invalid: content/skills missing"
 
-# --- place (local install) ---
-DEST="$PWD/.opencode/plugins/opencode-rulebook"
-mkdir -p "$PWD/.opencode/plugins"
+# --- place ---
+if [ "$GLOBAL" = 1 ]; then
+  DEST_ROOT="${XDG_CONFIG_HOME:-$HOME/.config}/opencode/plugins"
+else
+  DEST_ROOT="$PWD/.opencode/plugins"
+fi
+DEST="$DEST_ROOT/opencode-rulebook"
+mkdir -p "$DEST_ROOT"
 mv "$STAGED" "$DEST"
 
 printf 'installed  opencode-rulebook %s -> %s\n' "$VER" "$DEST"

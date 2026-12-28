@@ -32,14 +32,15 @@ sandbox() {
 }
 
 # run <sandbox> [args...] — runs the script in the sandbox; sets RC, OUT, ERR
+# HOME and TMPDIR are always sandboxed; XDG_CONFIG_HOME only when a test puts
+# it in RUN_ENV (so the $HOME/.config fallback stays testable).
 RUN_ENV=()
 run() {
   local sb="$1"
   shift
   (
     cd "$sb/proj" &&
-    env HOME="$sb/home" TMPDIR="$sb/tmp" XDG_CONFIG_HOME="$sb/xdg" \
-      ${RUN_ENV[@]+"${RUN_ENV[@]}"} \
+    env HOME="$sb/home" TMPDIR="$sb/tmp" ${RUN_ENV[@]+"${RUN_ENV[@]}"} \
       bash "$SCRIPT" "$@" >"$sb/out" 2>"$sb/err"
   )
   RC=$?
@@ -215,6 +216,31 @@ test_05_local_install_latest() {
   chk_out "$p"
   # staging cleaned up
   [ -z "$(ls -A "$sb/tmp")" ] || fail "temp dir not cleaned"
+}
+
+test_06_global_install() {
+  local sb
+  sb="$(sandbox)"
+
+  # --global with XDG_CONFIG_HOME → $XDG/opencode/plugins/
+  RUN_ENV=(XDG_CONFIG_HOME="$sb/xdg")
+  run "$sb" --global
+  chk_rc 0
+  chk_file "$sb/xdg/opencode/plugins/opencode-rulebook/package.json"
+  chk_file "$sb/xdg/opencode/plugins/opencode-rulebook/src/index.ts"
+  [ ! -e "$sb/proj/.opencode" ] || fail "global install also wrote to the project"
+
+  # -g alias, target dir does not exist yet
+  RUN_ENV=(XDG_CONFIG_HOME="$sb/xdg2")
+  run "$sb" -g
+  chk_rc 0
+  chk_file "$sb/xdg2/opencode/plugins/opencode-rulebook/package.json"
+
+  # XDG_CONFIG_HOME unset → $HOME/.config/opencode/plugins/
+  RUN_ENV=()
+  run "$sb" --global
+  chk_rc 0
+  chk_file "$sb/home/.config/opencode/plugins/opencode-rulebook/package.json"
 }
 
 # --- runner ---
