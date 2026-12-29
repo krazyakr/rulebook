@@ -30,6 +30,9 @@ export default Plugin.define({
   async setup(ctx) {
     const projectDir = ctx.location.directory;
     const enforce = ctx.options?.enforce !== false;
+    // Content directory: the optional contentDir plugin option (development/
+    // test override) wins over the bundled <plugin>/content.
+    const contentDir = ctx.options?.contentDir ?? CONTENT_DIR;
 
     const guarded = async (
       label: string,
@@ -42,7 +45,7 @@ export default Plugin.define({
       }
     };
 
-    await guarded("skills", () => registerSkills(ctx, CONTENT_DIR));
+    await guarded("skills", () => registerSkills(ctx, contentDir));
 
     await guarded("command", () => registerRulebookCommand(ctx));
 
@@ -57,7 +60,7 @@ export default Plugin.define({
       await ctx.reference.transform((editor) => {
         const add = editor.add;
         type Source = Parameters<typeof add>[1];
-        editor.add("rulebook", { type: "local", path: CONTENT_DIR } as Source);
+        editor.add("rulebook", { type: "local", path: contentDir } as Source);
       });
     });
 

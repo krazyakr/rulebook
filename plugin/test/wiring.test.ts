@@ -2,6 +2,10 @@
  * Wiring test: runs the plugin's real setup() against a mock ctx and asserts
  * every registration the spec requires. Complements the pure-module tests and
  * precedes the live OpenCode check (criterion 14).
+ *
+ * plugin/content/ is generated, not committed — so every test drives setup()
+ * with a fixture content tree via the contentDir option (the documented
+ * dev/test override) instead of depending on bundled content.
  */
 
 import { test } from "node:test";
@@ -16,6 +20,32 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Plugin } from "@opencode/plugin";
 import plugin from "../src/index.ts";
+
+const SKILL_IDS = [
+  "architecture-proposal",
+  "deploy-release",
+  "implement-spec",
+  "run-discovery",
+  "run-tests",
+  "write-docs",
+  "write-spec",
+];
+
+/**
+ * Builds a fixture content tree (7 skills carrying the real pipeline ids,
+ * fixture descriptions) in a temp dir; caller removes it.
+ */
+function fixtureContent(): string {
+  const dir = mkdtempSync(join(tmpdir(), "rulebook-content-"));
+  for (const id of SKILL_IDS) {
+    mkdirSync(join(dir, "skills", id), { recursive: true });
+    writeFileSync(
+      join(dir, "skills", id, "SKILL.md"),
+      `---\nname: ${id}\ndescription: Fixture skill ${id} for wiring tests.\n---\n\nFixture body for ${id}.\n`,
+    );
+  }
+  return dir;
+}
 
 interface HookRegistry {
   [name: string]: (input: any) => Promise<void> | void;
@@ -83,22 +113,15 @@ function rulebookProject(specStatus = "Status: Draft · Date: 2026-12-23"): stri
 
 test("wiring: detected project registers all five features + both hooks", async () => {
   const dir = rulebookProject();
+  const content = fixtureContent();
   try {
-    const ctx = mockCtx(dir);
+    const ctx = mockCtx(dir, { contentDir: content });
     await plugin.setup(ctx);
 
     assert.equal(ctx.__skills.length, 7, "all 7 skills registered");
     assert.deepEqual(
       ctx.__skills.map((s: any) => s.id).sort(),
-      [
-        "architecture-proposal",
-        "deploy-release",
-        "implement-spec",
-        "run-discovery",
-        "run-tests",
-        "write-docs",
-        "write-spec",
-      ],
+      SKILL_IDS,
     );
     for (const s of ctx.__skills as any[]) {
       assert.ok(s.description.length > 0);
@@ -119,13 +142,36 @@ test("wiring: detected project registers all five features + both hooks", async 
     assert.ok(ctx.__hooks["evaluate"], "permission hook armed by default");
   } finally {
     rmSync(dir, { recursive: true, force: true });
+    rmSync(content, { recursive: true, force: true });
+  }
+});
+
+test("wiring: contentDir option wins over the default content directory", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "rulebook-plain-"));
+  const content = fixtureContent();
+  try {
+    const ctx = mockCtx(dir, { contentDir: content });
+    await plugin.setup(ctx);
+
+    // The fixture's descriptions prove the option's tree — not the bundled
+    // content — was read.
+    for (const s of ctx.__skills as any[]) {
+      assert.match(s.description, /^Fixture skill /);
+      assert.match(s.content, /Fixture body/);
+    }
+    // The reference points at the resolved content directory too.
+    assert.equal((ctx.__references[0][1] as any).path, content);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(content, { recursive: true, force: true });
   }
 });
 
 test("wiring: undetected project still registers skills/command/tool/reference, no context hook", async () => {
   const dir = mkdtempSync(join(tmpdir(), "rulebook-plain-"));
+  const content = fixtureContent();
   try {
-    const ctx = mockCtx(dir);
+    const ctx = mockCtx(dir, { contentDir: content });
     await plugin.setup(ctx);
     assert.equal(ctx.__skills.length, 7);
     assert.equal(ctx.__commands.length, 1);
@@ -134,25 +180,29 @@ test("wiring: undetected project still registers skills/command/tool/reference, 
     assert.ok(ctx.__hooks["evaluate"], "enforcement arms regardless (no-ops without tasks)");
   } finally {
     rmSync(dir, { recursive: true, force: true });
+    rmSync(content, { recursive: true, force: true });
   }
 });
 
 test("wiring: enforce:false opts out of the permission hook", async () => {
   const dir = rulebookProject();
+  const content = fixtureContent();
   try {
-    const ctx = mockCtx(dir, { enforce: false });
+    const ctx = mockCtx(dir, { enforce: false, contentDir: content });
     await plugin.setup(ctx);
     assert.ok(!ctx.__hooks["evaluate"]);
     assert.ok(ctx.__hooks["context"]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+    rmSync(content, { recursive: true, force: true });
   }
 });
 
 test("wiring: dedup against discovered skills", async () => {
   const dir = mkdtempSync(join(tmpdir(), "rulebook-dedup-"));
+  const content = fixtureContent();
   try {
-    const ctx = mockCtx(dir);
+    const ctx = mockCtx(dir, { contentDir: content });
     (ctx as any).__discovered = [
       { id: "run-discovery", name: "run-discovery" },
       { id: "some-other", name: "write-spec" },
@@ -168,13 +218,15 @@ test("wiring: dedup against discovered skills", async () => {
     ]);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+    rmSync(content, { recursive: true, force: true });
   }
 });
 
 test("wiring: context hook appends the instruction system part", async () => {
   const dir = rulebookProject();
+  const content = fixtureContent();
   try {
-    const ctx = mockCtx(dir);
+    const ctx = mockCtx(dir, { contentDir: content });
     await plugin.setup(ctx);
     const system: { type: string; text: string }[] = [];
     await ctx.__hooks["context"]({ system });
@@ -184,13 +236,15 @@ test("wiring: context hook appends the instruction system part", async () => {
     assert.match(system[0].text, /Deploy/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+    rmSync(content, { recursive: true, force: true });
   }
 });
 
 test("wiring: permission hook denies edit outside .rulebook on Draft spec, allows on Approved", async () => {
   const draftDir = rulebookProject("Status: Draft");
+  const content = fixtureContent();
   try {
-    const ctx = mockCtx(draftDir);
+    const ctx = mockCtx(draftDir, { contentDir: content });
     await plugin.setup(ctx);
 
     const denied: any = {
@@ -215,11 +269,13 @@ test("wiring: permission hook denies edit outside .rulebook on Draft spec, allow
     assert.equal(unrelated.effect, "ask");
   } finally {
     rmSync(draftDir, { recursive: true, force: true });
+    rmSync(content, { recursive: true, force: true });
   }
 
   const approvedDir = rulebookProject("Status: Approved (2026-12-23)");
+  const approvedContent = fixtureContent();
   try {
-    const ctx = mockCtx(approvedDir);
+    const ctx = mockCtx(approvedDir, { contentDir: approvedContent });
     await plugin.setup(ctx);
     const evaln: any = {
       action: "edit",
@@ -230,15 +286,17 @@ test("wiring: permission hook denies edit outside .rulebook on Draft spec, allow
     assert.equal(evaln.effect, "ask");
   } finally {
     rmSync(approvedDir, { recursive: true, force: true });
+    rmSync(approvedContent, { recursive: true, force: true });
   }
 });
 
 test("wiring: command execute delivers the report through ctx.session.prompt", async () => {
   const dir = rulebookProject("Status: Approved (2026-12-23)");
+  const content = fixtureContent();
   try {
     // Build a ctx whose session.prompt captures calls, then drive the command.
     const prompts: { sessionID: string; text: string; delivery?: string }[] = [];
-    const ctx = mockCtx(dir);
+    const ctx = mockCtx(dir, { contentDir: content });
     (ctx as any).session.prompt = async (input: any) => {
       prompts.push(input);
     };
@@ -256,5 +314,6 @@ test("wiring: command execute delivers the report through ctx.session.prompt", a
     assert.match(prompts[0].text, /demo/);
   } finally {
     rmSync(dir, { recursive: true, force: true });
+    rmSync(content, { recursive: true, force: true });
   }
 });
