@@ -198,6 +198,53 @@ test("wiring: empty, non-string, and absent contentDir fall back to the default"
   }
 });
 
+test("wiring: empty content directory logs exactly one warning naming it", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "rulebook-plain-"));
+  const emptyContent = mkdtempSync(join(tmpdir(), "rulebook-empty-content-"));
+  const errors: unknown[][] = [];
+  const originalError = console.error;
+  console.error = (...args: unknown[]) => {
+    errors.push(args);
+  };
+  try {
+    const ctx = mockCtx(dir, { contentDir: emptyContent });
+    await plugin.setup(ctx);
+
+    assert.equal(ctx.__skills.length, 0, "no skills from a skill-free directory");
+    const warnings = errors.filter((a) => String(a[0]).startsWith("[rulebook]"));
+    assert.equal(warnings.length, 1, "exactly one warning for missing content");
+    assert.ok(
+      String(warnings[0][0]).includes(emptyContent),
+      "the warning names the resolved content directory",
+    );
+  } finally {
+    console.error = originalError;
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(emptyContent, { recursive: true, force: true });
+  }
+});
+
+test("wiring: registered skills produce no content warning", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "rulebook-plain-"));
+  const content = fixtureContent();
+  const errors: unknown[][] = [];
+  const originalError = console.error;
+  console.error = (...args: unknown[]) => {
+    errors.push(args);
+  };
+  try {
+    const ctx = mockCtx(dir, { contentDir: content });
+    await plugin.setup(ctx);
+    assert.equal(ctx.__skills.length, 7);
+    const warnings = errors.filter((a) => String(a[0]).startsWith("[rulebook]"));
+    assert.equal(warnings.length, 0, "no warning when skills register");
+  } finally {
+    console.error = originalError;
+    rmSync(dir, { recursive: true, force: true });
+    rmSync(content, { recursive: true, force: true });
+  }
+});
+
 test("wiring: undetected project still registers skills/command/tool/reference, no context hook", async () => {
   const dir = mkdtempSync(join(tmpdir(), "rulebook-plain-"));
   const content = fixtureContent();

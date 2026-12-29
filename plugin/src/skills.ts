@@ -93,7 +93,15 @@ export async function registerSkills(
   contentDir: string,
 ): Promise<void> {
   const registrations = buildSkillRegistrations(contentDir);
-  if (registrations.length === 0) return;
+  if (registrations.length === 0) {
+    // A missing or skill-free content directory (e.g. a bare checkout where
+    // content/ was never generated) degrades silently otherwise — warn so the
+    // degraded state is discoverable. Never throws (spec: error handling).
+    console.error(
+      `[rulebook] no skills found in ${contentDir} — run plugin/sync-content.sh to generate the plugin content`,
+    );
+    return;
+  }
   await ctx.skill.transform((editor) => {
     const discovered = editor.list();
     for (const r of dedupAgainst(discovered, registrations)) {
