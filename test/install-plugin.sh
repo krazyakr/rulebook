@@ -386,6 +386,31 @@ test_09_refusals() {
   chk_rc 0
   run "$sb"
   chk_rc 0
+
+  # the install refusals tell the user how to fix it ("move it aside")
+  sb="$(sandbox)"
+  p="$sb/proj/.opencode/plugins/opencode-rulebook"
+  mkdir -p "$p"
+  printf '{\n  "name": "someone-elses-plugin"\n}\n' > "$p/package.json"
+  run "$sb" --version v0.1.0
+  chk_rc 1
+  chk_err "move it aside"
+
+  sb="$(sandbox)"
+  p="$sb/proj/.opencode/plugins/opencode-rulebook"
+  mkdir -p "$sb/proj/.opencode/plugins" "$sb/outside"
+  ln -s "$sb/outside" "$p"
+  run "$sb" --version v0.1.0
+  chk_rc 1
+  chk_err "move it aside"
+
+  sb="$(sandbox)"
+  p="$sb/proj/.opencode/plugins/opencode-rulebook"
+  mkdir -p "$sb/proj/.opencode/plugins"
+  printf 'not a plugin\n' > "$p"
+  run "$sb" --version v0.1.0
+  chk_rc 1
+  chk_err "move it aside"
 }
 
 test_10_uninstall() {

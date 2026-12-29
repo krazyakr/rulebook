@@ -206,9 +206,9 @@ dest_state "$DEST"
 case "$DEST_STATE" in
   absent)  ;;
   ours)    rm -rf "$DEST" ;;
-  symlink) err "refusing to replace symlink: $DEST" ;;
+  symlink) err "refusing to replace symlink: $DEST — move it aside manually" ;;
   foreign) err "refusing to touch foreign directory: $DEST — move it aside manually" ;;
-  file)    err "refusing to overwrite non-directory: $DEST" ;;
+  file)    err "refusing to overwrite non-directory: $DEST — move it aside manually" ;;
 esac
 
 mv "$STAGED" "$DEST"
