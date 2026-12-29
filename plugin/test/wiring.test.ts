@@ -18,8 +18,17 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { Plugin } from "@opencode/plugin";
 import plugin from "../src/index.ts";
+
+/** The default content directory, as src/index.ts resolves it. */
+const DEFAULT_CONTENT_DIR = join(
+  fileURLToPath(import.meta.url),
+  "..",
+  "..",
+  "content",
+);
 
 const SKILL_IDS = [
   "architecture-proposal",
@@ -164,6 +173,28 @@ test("wiring: contentDir option wins over the default content directory", async 
   } finally {
     rmSync(dir, { recursive: true, force: true });
     rmSync(content, { recursive: true, force: true });
+  }
+});
+
+test("wiring: empty, non-string, and absent contentDir fall back to the default", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "rulebook-plain-"));
+  try {
+    // Empty string: not a usable path — falls back to the default.
+    const emptyCtx = mockCtx(dir, { contentDir: "" });
+    await plugin.setup(emptyCtx);
+    assert.equal((emptyCtx.__references[0][1] as any).path, DEFAULT_CONTENT_DIR);
+
+    // Non-string: ignored defensively — falls back to the default.
+    const numberCtx = mockCtx(dir, { contentDir: 42 });
+    await plugin.setup(numberCtx);
+    assert.equal((numberCtx.__references[0][1] as any).path, DEFAULT_CONTENT_DIR);
+
+    // Absent: the default applies.
+    const absentCtx = mockCtx(dir);
+    await plugin.setup(absentCtx);
+    assert.equal((absentCtx.__references[0][1] as any).path, DEFAULT_CONTENT_DIR);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 

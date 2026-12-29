@@ -31,8 +31,13 @@ export default Plugin.define({
     const projectDir = ctx.location.directory;
     const enforce = ctx.options?.enforce !== false;
     // Content directory: the optional contentDir plugin option (development/
-    // test override) wins over the bundled <plugin>/content.
-    const contentDir = ctx.options?.contentDir ?? CONTENT_DIR;
+    // test override) wins over the bundled <plugin>/content. Only a non-empty
+    // string is honored; anything else falls back defensively.
+    const optionContentDir = ctx.options?.contentDir;
+    const contentDir =
+      typeof optionContentDir === "string" && optionContentDir.length > 0
+        ? optionContentDir
+        : CONTENT_DIR;
 
     const guarded = async (
       label: string,
