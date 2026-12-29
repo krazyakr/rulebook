@@ -153,7 +153,7 @@ elif grep -qF '<!-- rulebook -->' "$TARGET/AGENTS.md"; then
 else
   {
     printf '\n<!-- rulebook -->\n\n## Rulebook pipeline\n\n'
-    printf 'This project follows the seven-phase rulebook installed under `rulebook/`. Read `rulebook/AGENTS.md`, then `rulebook/INDEX.md`, and work the pipeline phase by phase. Artifacts go in `.rulebook/<task-slug>/` at the project root and are never committed.\n'
+    printf 'This project follows the seven-phase rulebook installed under `rulebook/`. Read `rulebook/AGENTS.md`, then `rulebook/INDEX.md`, and work the pipeline phase by phase. New task folders use `.rulebook/YYYY-MM-DDTHH-MM-SS-<task-slug>/` at the project root, with local creation time and a short kebab-case slug. Reuse existing task folders as named and never commit `.rulebook/`.\n'
   } >> "$TARGET/AGENTS.md"
   echo "appended rulebook pointer to AGENTS.md"
 fi

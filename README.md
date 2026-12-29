@@ -18,6 +18,8 @@ Work proceeds through phases, scaled to the size of the task: small changes take
 
 Approval gates are defined per project. For each project the rulebook states which phases may run autonomously and which require explicit human sign-off before moving on.
 
+Discovery creates one folder per new task under `.rulebook/`, prefixed with its local creation date and time to the second, for example `.rulebook/2026-12-29T16-25-26-user-auth/`. All phases use that folder. Existing tasks keep their folder names. See the [Discovery guide](docs/01-discovery.md) for the naming rules.
+
 ## Structure
 
     README.md           You are here — overview and navigation

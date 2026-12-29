@@ -4,6 +4,7 @@ import {
   mkdtempSync,
   mkdirSync,
   writeFileSync,
+  utimesSync,
   rmSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -109,4 +110,36 @@ test("command in a project without .rulebook reports no tasks", async () => {
   await cmd.execute({ sessionID: "s", prompt: { text: "status" }, delivery: "steer" });
   assert.match(delivered[0], /No rulebook tasks found/);
   rmSync(dir, { recursive: true, force: true });
+});
+
+test("timestamp folders criterion 4: status finds both folder formats and next follows artifact mtime", async (t) => {
+  const projectDir = mkdtempSync(join(tmpdir(), "rulebook-cmd-timestamp-"));
+  t.after(() => rmSync(projectDir, { recursive: true, force: true }));
+  const legacy = "user-auth";
+  const timestamped = "2026-12-29T16-25-26-user-auth";
+  const archived = "archive/old-user-auth";
+  for (const [folder, mtime] of [[timestamped, 100], [legacy, 200], [archived, 300]] as const) {
+    const dir = join(projectDir, ".rulebook", folder);
+    mkdirSync(dir, { recursive: true });
+    const artifact = join(dir, "discovery.md");
+    writeFileSync(artifact, "# Discovery\n");
+    utimesSync(artifact, mtime, mtime);
+  }
+
+  const delivered: string[] = [];
+  const cmd = buildRulebookCommand({
+    projectDir,
+    deliver: async (_id, report) => { delivered.push(report); },
+  });
+  const run = (text: string) =>
+    cmd.execute({ sessionID: "s", prompt: { text }, delivery: "queue" });
+
+  await run("status");
+  assert.match(delivered[0], /^Rulebook status — 2 task\(s\):/);
+  assert.ok(delivered[0].includes(`\n${legacy} — phase: 1`));
+  assert.ok(delivered[0].includes(`\n${timestamped} — phase: 1`));
+  await run(`tasks ${timestamped}`);
+  assert.ok(delivered[1].startsWith(`Task: ${timestamped}\n`));
+  await run("next");
+  assert.ok(delivered[2].startsWith(`Next step for ${legacy}:\n`));
 });

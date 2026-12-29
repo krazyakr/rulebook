@@ -11,20 +11,21 @@ Table of contents for this rulebook. **Agents: start here.**
 ## Conventions
 
 - All agent-created work products go in `.rulebook/` at the target repo's root — this folder is never committed.
-- `.rulebook/` holds one subfolder per task, named after the task in kebab-case (e.g. `.rulebook/user-auth/`). Every artifact for that task — discovery brief, spec, test reports — goes in its subfolder.
+- Create new task folders as `.rulebook/YYYY-MM-DDTHH-MM-SS-<task-slug>/`, using local creation time and a short kebab-case slug (e.g. `.rulebook/2026-12-29T16-25-26-user-auth/`).
+- `<task-folder>` means the full directory name. Use the same folder for every artifact and leave existing folder names as they are.
 - Never overwrite or delete another task's subfolder: history from past tasks is kept for reference.
 
 ## Phases
 
 | # | Phase | Document | Output |
 |---|-------|----------|--------|
-| 1 | Discovery | [docs/01-discovery.md](docs/01-discovery.md) | Discovery brief (`.rulebook/<task-slug>/discovery.md`) |
-| 2 | Architecture | [docs/02-architecture.md](docs/02-architecture.md) | Architecture proposal (`.rulebook/<task-slug>/architecture.md`) |
-| 3 | Specification | [docs/03-specification.md](docs/03-specification.md) | Approved spec (`.rulebook/<task-slug>/spec.md`) |
-| 4 | Implementation | [docs/04-implementation.md](docs/04-implementation.md) | TDD code conforming to the project's conventions, one commit per criterion (`.rulebook/<task-slug>/implementation.md`) |
-| 5 | Testing | [docs/05-testing.md](docs/05-testing.md) | Test report (`.rulebook/<task-slug>/testing.md`) |
-| 6 | Documentation | [docs/06-documentation.md](docs/06-documentation.md) | Updated docs + review-gated report (`.rulebook/<task-slug>/documentation.md`) |
-| 7 | Deployment | [docs/07-deployment.md](docs/07-deployment.md) | PR against the parent branch + release record (`.rulebook/<task-slug>/deployment.md`) |
+| 1 | Discovery | [docs/01-discovery.md](docs/01-discovery.md) | Discovery brief (`.rulebook/<task-folder>/discovery.md`) |
+| 2 | Architecture | [docs/02-architecture.md](docs/02-architecture.md) | Architecture proposal (`.rulebook/<task-folder>/architecture.md`) |
+| 3 | Specification | [docs/03-specification.md](docs/03-specification.md) | Approved spec (`.rulebook/<task-folder>/spec.md`) |
+| 4 | Implementation | [docs/04-implementation.md](docs/04-implementation.md) | TDD code conforming to the project's conventions, one commit per criterion (`.rulebook/<task-folder>/implementation.md`) |
+| 5 | Testing | [docs/05-testing.md](docs/05-testing.md) | Test report (`.rulebook/<task-folder>/testing.md`) |
+| 6 | Documentation | [docs/06-documentation.md](docs/06-documentation.md) | Updated docs + review-gated report (`.rulebook/<task-folder>/documentation.md`) |
+| 7 | Deployment | [docs/07-deployment.md](docs/07-deployment.md) | PR against the parent branch + release record (`.rulebook/<task-folder>/deployment.md`) |
 
 ## Skills
 
@@ -34,11 +35,11 @@ executable steps and reference the phase document for the authoritative rules.
 
 | Skill | Phase | Purpose |
 |-------|-------|---------|
-| [run-discovery](skills/run-discovery/SKILL.md) | 1 — Discovery | Gather requirements via batched questions; write `.rulebook/<task-slug>/discovery.md` |
-| [architecture-proposal](skills/architecture-proposal/SKILL.md) | 2 — Architecture | Turn the discovery brief into `.rulebook/<task-slug>/architecture.md` |
-| [write-spec](skills/write-spec/SKILL.md) | 3 — Specification | Turn the architecture proposal into an approved `.rulebook/<task-slug>/spec.md` |
+| [run-discovery](skills/run-discovery/SKILL.md) | 1 — Discovery | Gather requirements via batched questions; write `.rulebook/<task-folder>/discovery.md` |
+| [architecture-proposal](skills/architecture-proposal/SKILL.md) | 2 — Architecture | Turn the discovery brief into `.rulebook/<task-folder>/architecture.md` |
+| [write-spec](skills/write-spec/SKILL.md) | 3 — Specification | Turn the architecture proposal into an approved `.rulebook/<task-folder>/spec.md` |
 | [implement-spec](skills/implement-spec/SKILL.md) | 4 — Implementation | Build the approved spec test-first (TDD) in the project's conventions; plan + completion report |
-| [run-tests](skills/run-tests/SKILL.md) | 5 — Testing | Verify coverage, add integration/NFR checks; write `.rulebook/<task-slug>/testing.md` |
+| [run-tests](skills/run-tests/SKILL.md) | 5 — Testing | Verify coverage, add integration/NFR checks; write `.rulebook/<task-folder>/testing.md` |
 | [write-docs](skills/write-docs/SKILL.md) | 6 — Documentation | Update project docs to the shipped state; human review before deployment |
 | [deploy-release](skills/deploy-release/SKILL.md) | 7 — Deployment | Open the PR with green checks for human review and merge; the pipeline deploys on merge |
 

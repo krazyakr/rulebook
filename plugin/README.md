@@ -105,13 +105,17 @@ reference — it only disables the permission-hook denials.
 - **Plugin id:** `rulebook` (default export of `src/index.ts`; `package.json`
   exports `.` → `./src/index.ts`).
 - **Options:** `{ enforce?: boolean }`, default `true`. No other options.
-- **Command:** `/rulebook [subcommand] [slug]` — the subcommand is the first
+- **Command:** `/rulebook [subcommand] [task-folder]` — the subcommand is the first
   whitespace-delimited token of the prompt, case-insensitive; default `status`.
-  - `status` — all tasks: slug, furthest phase, gate states, recommended next step.
-  - `tasks [slug]` — one task's artifacts and gate states; bare `tasks` lists slugs.
-  - `next` — the prescribed next phase and any pending gate for the most recent task.
+  - `status` — all tasks: folder name, furthest phase, gate states, recommended next step.
+  - `tasks [task-folder]` — one task's artifacts and gate states; bare `tasks` lists folder names.
+  - `next` — the prescribed next phase and any pending gate for the task with the
+    most recently modified phase artifact.
 - **Tool:** `rulebook_status` — input `{ task?: string }`, additional properties
   rejected; returns the status report, optionally scoped to one task.
+- **Task identifier:** pass the exact folder name to `tasks` or `rulebook_status`,
+  including the timestamp for new folders (for example `2026-12-29T16-25-26-user-auth`).
+  Existing unprefixed folder names still work.
 - **Status semantics:** the `Status:` line of each primary artifact decides the
   state — `spec.md`: `Draft` / `Approved (<date>)`; `documentation.md`:
   `Pending` / `Reviewed (<date>)`; `deployment.md`: `Pending` / `Approved

@@ -39,8 +39,10 @@ executable steps for running the phase. If they disagree, the phase doc wins.
 1. Identify the current phase. A new task starts at Phase 1 (Discovery); check
    `.rulebook/` for existing task artifacts to see how far it has gone.
 2. Read that phase's doc before acting, and follow its checklist.
-3. Write every work product to `.rulebook/<task-slug>/` at the **project root** — next to
-   `rulebook/` when installed, never inside it — and never commit it.
+3. Use one `.rulebook/<task-folder>/` at the **project root** for all of a task's work
+   products — next to `rulebook/` when installed — and never commit it. Create new folders as
+   `.rulebook/YYYY-MM-DDTHH-MM-SS-<task-slug>/` using local creation time and a short
+   kebab-case slug. Reuse an existing task's folder as named.
 4. Stop at the gates. Three human gates (spec approval, docs review, release approval), plus
    the implementation rule that new architecture or code conventions need the human's prior
    approval. Never fabricate, assume, or infer an approval — when unsure, stop and ask.
