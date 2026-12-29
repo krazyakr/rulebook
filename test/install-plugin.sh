@@ -707,10 +707,11 @@ test_17_docs() {
   grep -qF -- "$oneliner" "$REPO/plugin/README.md" ||
     fail "plugin/README.md does not advertise the one-liner"
 
-  # the CHANGELOG's Unreleased section mentions the script
-  awk '/^## \[Unreleased\]/{f=1;next} /^## \[/{f=0} f' "$REPO/CHANGELOG.md" |
+  # the CHANGELOG documents the script under a released version (the phase 7
+  # changelog cut moved the entry out of Unreleased)
+  awk '/^## \[0/{f=1;next} /^## \[Unreleased\]/{f=0} f' "$REPO/CHANGELOG.md" |
     grep -qF 'install-plugin.sh' ||
-    fail "CHANGELOG Unreleased section does not mention install-plugin.sh"
+    fail "CHANGELOG has no released-version section mentioning install-plugin.sh"
 }
 
 test_18_write_confinement() {
