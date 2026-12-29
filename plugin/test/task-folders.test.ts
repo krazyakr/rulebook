@@ -1,6 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { buildInstructionText } from "../src/instructions.ts";
 
 const phaseDoc = "docs/01-discovery.md";
 const discoverySkill = "skills/run-discovery/SKILL.md";
@@ -44,4 +49,29 @@ test("timestamp folders criterion 2: phases reuse the established folder and pro
       assert.ok(!text.includes(".rulebook/<task-slug>/"), path);
     }
   }
+});
+
+test("timestamp folders criterion 3: entry points describe the same convention", () => {
+  for (const path of ["INDEX.md", "AGENTS.md"]) {
+    assert.ok(readSource(path).includes(newTaskPath), path);
+  }
+  assert.ok(buildInstructionText().includes(newTaskPath));
+});
+
+test("timestamp folders criterion 3: installer adds the convention and preserves existing entry points", (t) => {
+  const project = mkdtempSync(join(tmpdir(), "rulebook-folder-install-"));
+  t.after(() => rmSync(project, { recursive: true, force: true }));
+  const installer = fileURLToPath(new URL("../../install.sh", import.meta.url));
+  const agents = join(project, "AGENTS.md");
+  const projectInstructions = "# Project instructions\n";
+  writeFileSync(agents, projectInstructions);
+
+  execFileSync("bash", [installer, project]);
+  const installed = readFileSync(agents, "utf8");
+  assert.ok(installed.startsWith(projectInstructions));
+  assert.ok(installed.includes(newTaskPath));
+  assert.equal(readFileSync(join(project, "rulebook", phaseDoc), "utf8"), readSource(phaseDoc));
+
+  execFileSync("bash", [installer, project]);
+  assert.equal(readFileSync(agents, "utf8"), installed);
 });
