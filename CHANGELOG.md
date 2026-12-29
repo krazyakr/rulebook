@@ -6,6 +6,13 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- New rulebook task folders begin with the local creation date and time to the
+  second, for example `.rulebook/2026-12-29T16-25-26-user-auth/`. Existing folder
+  names remain valid, and `/rulebook next` still follows the most recently
+  updated phase artifact.
+
 ## [0.2.0] - 2026-12-29
 
 ### Added
