@@ -252,7 +252,7 @@ test_05_local_install_latest() {
   chk_file "$p/src/index.ts"
   chk_dir "$p/content/skills"
   local n
-  n="$(ls "$p/content/skills" | wc -l)"
+  n="$(find "$p/content/skills" -mindepth 1 -maxdepth 1 | wc -l)"
   [ "$n" = 7 ] || fail "expected 7 skill dirs, got $n"
   chk_out "installed"
   chk_out "$p"
@@ -404,7 +404,9 @@ test_09_refusals() {
   chk_rc 1
   chk_err "error:"
   chk_err "$p"
-  [ -f "$p" ] && [ "$(cat "$p")" = "not a plugin" ] || fail "file at destination was modified"
+  if [ ! -f "$p" ] || [ "$(cat "$p")" != "not a plugin" ]; then
+    fail "file at destination was modified"
+  fi
 
   # a genuine previous install is NOT refused (sanity: owner check passes)
   sb="$(sandbox)"
@@ -859,6 +861,7 @@ for fn in $(declare -F | sed -n 's/^declare -f //p' | grep '^test_' | sort); do
   esac
 done
 
+# shellcheck disable=SC2086  # SANDBOXES is a whitespace-separated list of dirs
 rm -rf $SANDBOXES
 
 printf '\n%d passed, %d failed, %d skipped\n' "$PASS" "$FAIL" "$SKIP"
