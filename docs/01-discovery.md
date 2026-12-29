@@ -11,7 +11,8 @@ Gather requirements, constraints, and context before any design work begins. Dis
 - Collect unknowns and ask them in batched rounds — never ask one question at a time.
 - Never assume anything not confirmed by the existing codebase. Record codebase-confirmed inferences with a reference to the code that confirms them.
 - Discovery is not complete until zero open questions remain.
-- Create a per-task subfolder `.rulebook/<task-slug>/` (short, kebab-case, e.g. `user-auth`) and write the brief to `.rulebook/<task-slug>/discovery.md`. Never commit `.rulebook/` — add it to `.gitignore` if it is not already ignored.
+- For a new task, create `.rulebook/YYYY-MM-DDTHH-MM-SS-<task-slug>/` at the project root. Take the project environment's local time at creation, with two-digit month, day, 24-hour hour, minute, and second. Use a short kebab-case slug, such as `user-auth`.
+- Write the brief to `.rulebook/<task-folder>/discovery.md`, where `<task-folder>` is the full directory name. For example, at local time `2026-12-29 16:25:26`, write `.rulebook/2026-12-29T16-25-26-user-auth/discovery.md`. Never commit `.rulebook/` — add it to `.gitignore` if it is not already ignored.
 - The brief must cover functional requirements, non-functional requirements, existing context, and open questions & assumptions.
 
 ## Checklist
@@ -20,13 +21,13 @@ Gather requirements, constraints, and context before any design work begins. Dis
 - [ ] Examine the existing codebase for answers
 - [ ] Ask remaining unknowns in batched rounds until none remain
 - [ ] Record codebase-confirmed assumptions with code references
-- [ ] Create the task's `.rulebook/<task-slug>/` subfolder and write the brief there with all four sections filled
+- [ ] Create the timestamped task folder and write the brief there with all four sections filled
 - [ ] Ensure `.rulebook/` is listed in `.gitignore`
 - [ ] Confirm zero open questions before declaring discovery complete
 
 ## Output
 
-A discovery brief at `.rulebook/<task-slug>/discovery.md` with zero open questions — enough for the architecture phase to begin.
+A discovery brief at `.rulebook/<task-folder>/discovery.md` with zero open questions — enough for the architecture phase to begin.
 
 ## Gate
 

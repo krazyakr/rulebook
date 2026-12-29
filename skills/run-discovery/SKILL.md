@@ -1,6 +1,6 @@
 ---
 name: run-discovery
-description: Run Phase 1 (Discovery) for a new task in the target project. Use when starting a new task, feature, or change and no discovery brief exists yet — gathers requirements via batched questions and writes .rulebook/<task-slug>/discovery.md.
+description: Run Phase 1 (Discovery) for a new task in the target project. Use when starting a new task, feature, or change and no discovery brief exists yet — gathers requirements via batched questions and writes .rulebook/<task-folder>/discovery.md.
 ---
 
 # Run Discovery
@@ -18,10 +18,14 @@ that document ever disagree, the rulebook document wins.
 4. **Record assumptions.** An assumption is only allowed when confirmed by the existing
    codebase; record each one with a reference to the code that confirms it
    (`path/to/file`).
-5. **Create the task folder.** Make `.rulebook/<task-slug>/` (short, kebab-case) at the
-   target repo's root. Ensure `.rulebook/` is listed in `.gitignore` — add it if missing.
+5. **Create the task folder.** For a new task, make
+   `.rulebook/YYYY-MM-DDTHH-MM-SS-<task-slug>/` at the project root. Use the project
+   environment's local time at creation, with two-digit month, day, 24-hour hour,
+   minute, and second. Use a short kebab-case slug. Ensure `.rulebook/` is listed in
+   `.gitignore` — add it if missing.
 6. **Write the brief.** Fill in all four sections with the template below and save it to
-   `.rulebook/<task-slug>/discovery.md`.
+   `.rulebook/<task-folder>/discovery.md`, where `<task-folder>` is the full directory name
+   (e.g. `.rulebook/2026-12-29T16-25-26-user-auth/discovery.md`).
 7. **Verify completion.** Discovery is complete only when zero open questions remain — every
    row of the questions table carries a resolution. Then announce readiness for Phase 2
    (Architecture).
