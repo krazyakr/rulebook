@@ -71,6 +71,32 @@ writebin() {
   chmod +x "$p"
 }
 
+# payloadcurl <sandbox> <bin-dir> <payload-file> — a curl stub that writes
+# <payload-file> to the -o target, simulating a download of bad content
+payloadcurl() {
+  local sb="$1" bin="$2" payload="$3"
+  writebin "$bin/curl" "#!/bin/sh
+out=
+prev=
+for a in \"\$@\"; do
+  if [ \"\$prev\" = \"-o\" ]; then out=\"\$a\"; fi
+  prev=\"\$a\"
+done
+[ -n \"\$out\" ] || exit 1
+cat \"$payload\" > \"\$out\"
+"
+}
+
+# logcurl <sandbox> <bin-dir> — a curl stub that appends every invocation's
+# arguments to <sandbox>/curl.log, then delegates to the real curl
+logcurl() {
+  local sb="$1" bin="$2"
+  ln -sf "$(command -v curl)" "$bin/realcurl"
+  writebin "$bin/curl" "#!/bin/sh
+printf '%s\n' \"\$*\" >> \"$sb/curl.log\"
+exec \"$bin/realcurl\" \"\$@\""
+}
+
 # --- assertions (append to TFAILS; test is ok only when TFAILS is empty) ---
 
 fail() { TFAILS="$TFAILS
@@ -683,11 +709,19 @@ test_18_write_confinement() {
   find "$sb/home" | sort > "$sb/home.before"
   find "$sb/xdg" | sort > "$sb/xdg.before"
 
-  # full cycle: install -> update -> uninstall (pinned: no API needed)
+  # full cycle: install -> update -> uninstall -> reinstall -> uninstall
+  # (pinned: no API needed)
   run "$sb" --version v0.1.0
   chk_rc 0
   run "$sb" --version v0.1.0
   chk_rc 0
+  run "$sb" --uninstall
+  chk_rc 0
+
+  # reinstalling after uninstall works from a clean slate
+  run "$sb" --version v0.1.0
+  chk_rc 0
+  chk_file "$sb/proj/.opencode/plugins/opencode-rulebook/package.json"
   run "$sb" --uninstall
   chk_rc 0
 
@@ -710,6 +744,92 @@ test_18_write_confinement() {
 
   # temp staging removed on every exit path
   [ -z "$(ls -A "$sb/tmp")" ] || fail "temp staging dir not empty after exit"
+}
+
+test_edge_invalid_assets() {
+  local sb bin
+
+  # corrupt zip: the download "succeeds" but the bytes are garbage — the
+  # extraction chain must fail and the destination must stay untouched
+  sb="$(sandbox)"
+  bin="$(linktools "$sb" bin bash cat sed grep mktemp unzip mkdir mv rm tar uname)"
+  printf 'this is not a zip file\n' > "$sb/garbage"
+  payloadcurl "$sb" "$bin" "$sb/garbage"
+  RUN_ENV=(PATH="$bin")
+  run "$sb" --version v0.1.0
+  chk_rc 1
+  chk_err "error:"
+  chk_err "extract"
+  chk_gone "$sb/proj/.opencode"
+  RUN_ENV=()
+
+  # valid zip, incomplete tree: a required file is missing — error, nothing
+  # placed (stage-validate-move order)
+  sb="$(sandbox)"
+  bin="$(linktools "$sb" bin bash cat sed grep mktemp unzip mkdir mv rm tar uname)"
+  mkdir -p "$sb/fixture/opencode-rulebook"
+  printf 'partial\n' > "$sb/fixture/opencode-rulebook/README.md"
+  (cd "$sb/fixture" && zip -qr "$sb/partial.zip" opencode-rulebook)
+  payloadcurl "$sb" "$bin" "$sb/partial.zip"
+  RUN_ENV=(PATH="$bin")
+  run "$sb" --version v0.1.0
+  chk_rc 1
+  chk_err "error:"
+  chk_err "package.json"
+  chk_gone "$sb/proj/.opencode"
+  RUN_ENV=()
+}
+
+test_nfr_api_call_budget() {
+  local sb bin n
+
+  # --help: usage without touching the network at all
+  sb="$(sandbox)"
+  bin="$(linktools "$sb" bin bash cat sed grep mktemp mkdir mv rm)"
+  logcurl "$sb" "$bin"
+  RUN_ENV=(PATH="$bin")
+  run "$sb" --help
+  chk_rc 0
+  [ ! -s "$sb/curl.log" ] || fail "--help made a network call: $(cat "$sb/curl.log")"
+
+  # --uninstall with nothing installed: no network, no downloads
+  sb="$(sandbox)"
+  bin="$(linktools "$sb" bin bash sed grep mktemp mkdir mv rm)"
+  logcurl "$sb" "$bin"
+  RUN_ENV=(PATH="$bin")
+  run "$sb" --uninstall
+  chk_rc 0
+  chk_out "nothing to remove"
+  [ ! -s "$sb/curl.log" ] || fail "--uninstall made a network call: $(cat "$sb/curl.log")"
+
+  # pinned install: exactly one network call — the asset download, no API
+  sb="$(sandbox)"
+  bin="$(linktools "$sb" bin bash sed grep mktemp unzip mkdir mv rm tar uname)"
+  logcurl "$sb" "$bin"
+  RUN_ENV=(PATH="$bin")
+  run "$sb" --version v0.1.0
+  chk_rc 0
+  n="$(grep -c '' "$sb/curl.log" 2>/dev/null || printf '0\n')"
+  [ "$n" = 1 ] || fail "pinned install made $n network calls, want 1"
+  grep -q "api.github.com" "$sb/curl.log" &&
+    fail "pinned install called the GitHub API"
+  grep -q "releases/download/v0.1.0" "$sb/curl.log" ||
+    fail "pinned install did not download the v0.1.0 asset"
+
+  # unpinned install: exactly two network calls — one API lookup, one download
+  sb="$(sandbox)"
+  bin="$(linktools "$sb" bin bash sed grep mktemp unzip mkdir mv rm tar uname)"
+  logcurl "$sb" "$bin"
+  RUN_ENV=(PATH="$bin")
+  run "$sb"
+  chk_rc 0
+  n="$(grep -c '' "$sb/curl.log" 2>/dev/null || printf '0\n')"
+  [ "$n" = 2 ] || fail "unpinned install made $n network calls, want 2"
+  [ "$(grep -c 'api.github.com' "$sb/curl.log")" = 1 ] ||
+    fail "unpinned install made $(grep -c 'api.github.com' "$sb/curl.log") API calls, want 1"
+  [ "$(grep -c 'releases/download' "$sb/curl.log")" = 1 ] ||
+    fail "unpinned install did not make exactly one asset download"
+  RUN_ENV=()
 }
 
 # --- runner ---
