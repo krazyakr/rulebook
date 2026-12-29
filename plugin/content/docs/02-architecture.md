@@ -6,8 +6,8 @@ Propose a system design that satisfies the requirements gathered in discovery. T
 
 ## Rules
 
-- Read the task's discovery brief (`.rulebook/<task-slug>/discovery.md`) before proposing — never design from the conversation alone.
-- Write the proposal to `.rulebook/<task-slug>/architecture.md`, in the same task subfolder as the brief. Never commit `.rulebook/`.
+- Read the task's discovery brief (`.rulebook/<task-folder>/discovery.md`) before proposing — never design from the conversation alone.
+- Write the proposal to `.rulebook/<task-folder>/architecture.md`, in the same task subfolder as the brief. Never commit `.rulebook/`.
 - A full proposal covers all ten sections: Components & responsibilities, Data flow, Decisions & trade-offs, Technology choices, Risks & mitigations, Integration with existing code, Diagrams, Security impacts, Performance impacts, and Deployment impacts.
 - Record each key decision in the single "Decisions & trade-offs" section — the decision, the alternatives considered, why it was chosen, and the trade-off accepted. Never create separate ADR files.
 - Include mermaid diagrams when the system is non-trivial (more than a couple of components, or non-trivial data flow); prose is fine otherwise.
@@ -19,7 +19,7 @@ Propose a system design that satisfies the requirements gathered in discovery. T
 
 - [ ] Read the task's discovery brief
 - [ ] Examine the existing codebase the design must integrate with
-- [ ] Write the proposal to `.rulebook/<task-slug>/architecture.md`
+- [ ] Write the proposal to `.rulebook/<task-folder>/architecture.md`
 - [ ] All ten sections present (or the one-paragraph summary for lightweight tasks)
 - [ ] Every key decision lists alternatives and trade-offs
 - [ ] Mermaid diagrams included when the system is non-trivial
@@ -29,7 +29,7 @@ Propose a system design that satisfies the requirements gathered in discovery. T
 
 ## Output
 
-An architecture proposal at `.rulebook/<task-slug>/architecture.md` — the design the specification phase consumes.
+An architecture proposal at `.rulebook/<task-folder>/architecture.md` — the design the specification phase consumes.
 
 ## Gate
 
@@ -40,7 +40,7 @@ No human approval: the proposal flows directly into the specification. Human app
 ````markdown
 # Architecture Proposal — <task name>
 
-Date: <YYYY-MM-DD> · Task size: <full | lightweight> · Source brief: `.rulebook/<task-slug>/discovery.md`
+Date: <YYYY-MM-DD> · Task size: <full | lightweight> · Source brief: `.rulebook/<task-folder>/discovery.md`
 
 ## Components & Responsibilities
 

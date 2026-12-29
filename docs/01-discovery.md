@@ -12,7 +12,8 @@ Gather requirements, constraints, and context before any design work begins. Dis
 - Never assume anything not confirmed by the existing codebase. Record codebase-confirmed inferences with a reference to the code that confirms them.
 - Discovery is not complete until zero open questions remain.
 - For a new task, create `.rulebook/YYYY-MM-DDTHH-MM-SS-<task-slug>/` at the project root. Take the project environment's local time at creation, with two-digit month, day, 24-hour hour, minute, and second. Use a short kebab-case slug, such as `user-auth`.
-- Write the brief to `.rulebook/<task-folder>/discovery.md`, where `<task-folder>` is the full directory name. For example, at local time `2026-12-29 16:25:26`, write `.rulebook/2026-12-29T16-25-26-user-auth/discovery.md`. Never commit `.rulebook/` — add it to `.gitignore` if it is not already ignored.
+- When resuming the same task, reuse its folder, including an unprefixed folder. For a distinct task, create the final directory exclusively (for example, `mkdir` without `-p` on the task path). If the name already exists, preserve the existing folder and retry with a fresh local timestamp once it changes.
+- Write the brief to `.rulebook/<task-folder>/discovery.md`, where `<task-folder>` is the full directory name. For example, at local time `2026-12-29 16:25:26`, write `.rulebook/2026-12-29T16-25-26-user-auth/discovery.md`. Use that same folder in all later phases. Never commit `.rulebook/` — add it to `.gitignore` if it is not already ignored.
 - The brief must cover functional requirements, non-functional requirements, existing context, and open questions & assumptions.
 
 ## Checklist
@@ -21,7 +22,7 @@ Gather requirements, constraints, and context before any design work begins. Dis
 - [ ] Examine the existing codebase for answers
 - [ ] Ask remaining unknowns in batched rounds until none remain
 - [ ] Record codebase-confirmed assumptions with code references
-- [ ] Create the timestamped task folder and write the brief there with all four sections filled
+- [ ] Create the timestamped task folder or reuse the same task's existing folder, and write the brief there with all four sections filled
 - [ ] Ensure `.rulebook/` is listed in `.gitignore`
 - [ ] Confirm zero open questions before declaring discovery complete
 

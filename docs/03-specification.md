@@ -6,8 +6,8 @@ Turn the agreed design into a precise specification that an agent can implement 
 
 ## Rules
 
-- Read the task's architecture proposal (`.rulebook/<task-slug>/architecture.md`) — and the discovery brief behind it — before writing the spec. Never spec from conversation memory alone.
-- Write the spec to `.rulebook/<task-slug>/spec.md`, in the same task subfolder. Never commit `.rulebook/`.
+- Read the task's architecture proposal (`.rulebook/<task-folder>/architecture.md`) — and the discovery brief behind it — before writing the spec. Never spec from conversation memory alone.
+- Write the spec to `.rulebook/<task-folder>/spec.md`, in the same task subfolder. Never commit `.rulebook/`.
 - A full spec covers all seven sections: Scope & non-goals, Behavior & user flows, Interfaces & API contracts, Acceptance criteria, Data model & storage, Error handling & edge cases, and Non-functional targets.
 - Write acceptance criteria as numbered statements, each verifiable by a test. No vague criteria ("works correctly" is not a criterion).
 - Start every spec with a status header: `Status: Draft`. Flip it to `Approved` with a date only when the human explicitly approves. Implementation must not begin while the status is Draft.
@@ -18,7 +18,7 @@ Turn the agreed design into a precise specification that an agent can implement 
 ## Checklist
 
 - [ ] Read the task's architecture proposal and discovery brief
-- [ ] Write the spec to `.rulebook/<task-slug>/spec.md`
+- [ ] Write the spec to `.rulebook/<task-folder>/spec.md`
 - [ ] All seven sections present (or the simplified pair for lightweight tasks)
 - [ ] Every acceptance criterion is a numbered, test-verifiable statement
 - [ ] Status header starts as Draft
@@ -28,7 +28,7 @@ Turn the agreed design into a precise specification that an agent can implement 
 
 ## Output
 
-An approved spec at `.rulebook/<task-slug>/spec.md` — the contract implementation builds against and testing verifies.
+An approved spec at `.rulebook/<task-folder>/spec.md` — the contract implementation builds against and testing verifies.
 
 ## Gate
 
@@ -40,7 +40,7 @@ This is the primary human approval gate: implementation must not begin without a
 # Spec — <task name>
 
 Status: Draft · Date: <YYYY-MM-DD> · Task size: <full | simplified>
-Sources: `.rulebook/<task-slug>/architecture.md`, `.rulebook/<task-slug>/discovery.md`
+Sources: `.rulebook/<task-folder>/architecture.md`, `.rulebook/<task-folder>/discovery.md`
 
 ## Scope & Non-Goals
 

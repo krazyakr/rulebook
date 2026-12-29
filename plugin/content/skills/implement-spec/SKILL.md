@@ -1,6 +1,6 @@
 ---
 name: implement-spec
-description: Run Phase 4 (Implementation) for an approved spec. Use after write-spec approval — builds the code test-first (TDD) in the project's existing conventions (greenfield: controller + service with DTOs and entities), one commit per acceptance criterion, with a plan and completion report in .rulebook/<task-slug>/.
+description: Run Phase 4 (Implementation) for an approved spec. Use after write-spec approval — builds the code test-first (TDD) in the project's existing conventions (greenfield: controller + service with DTOs and entities), one commit per acceptance criterion, with a plan and completion report in .rulebook/<task-folder>/.
 ---
 
 # Implement Spec
@@ -11,7 +11,7 @@ file and that document ever disagree, the rulebook document wins.
 
 ## Steps
 
-1. **Verify the input.** The spec must exist at `.rulebook/<task-slug>/spec.md` with
+1. **Verify the input.** The spec must exist at `.rulebook/<task-folder>/spec.md` with
    `Status: Approved`. If it does not, run `run-discovery`, `architecture-proposal`, and
    `write-spec` first.
 2. **Read the spec and the architecture proposal.** Build exactly what the approved spec
@@ -26,7 +26,7 @@ file and that document ever disagree, the rulebook document wins.
    architecture or code convention that the proposal, the spec, and the default do not cover?
    Stop and propose it to the human — rationale and alternatives — and implement only after
    explicit approval. Never introduce a new pattern unilaterally.
-4. **Write the plan** to `.rulebook/<task-slug>/implementation.md` before coding:
+4. **Write the plan** to `.rulebook/<task-folder>/implementation.md` before coding:
    per-criterion approach, files to touch, test framework, conventions observed, order of work.
 5. **TDD — always.** For each acceptance criterion: write the failing test, implement until
    it passes, then refactor. Never write implementation code without a failing test.
@@ -39,7 +39,7 @@ file and that document ever disagree, the rulebook document wins.
    else stops and asks the human. Never guess. Deviations from the spec are flagged before
    acceptance — never silently accepted.
 9. **Out-of-scope findings:** never touch them; record in
-   `.rulebook/<task-slug>/findings.md` and report to the human.
+   `.rulebook/<task-folder>/findings.md` and report to the human.
 10. **Append the completion report** to `implementation.md` (criterion → test results,
    commits, deviations, findings, build status), then announce readiness for Phase 5
    (Testing).
@@ -49,7 +49,7 @@ file and that document ever disagree, the rulebook document wins.
 ```markdown
 # Implementation — <task name>
 
-Date: <YYYY-MM-DD> · Spec: `.rulebook/<task-slug>/spec.md` (Approved <date>)
+Date: <YYYY-MM-DD> · Spec: `.rulebook/<task-folder>/spec.md` (Approved <date>)
 
 ## Plan
 

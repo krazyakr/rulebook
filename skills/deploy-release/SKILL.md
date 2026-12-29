@@ -1,6 +1,6 @@
 ---
 name: deploy-release
-description: Run Phase 7 (Deployment) for a documented task. Use after write-docs approval — consolidates the work into a PR against the parent branch with all checks green (the default outcome) and records the release in .rulebook/<task-slug>/deployment.md; the human reviews and merges, and the pipeline deploys on merge.
+description: Run Phase 7 (Deployment) for a documented task. Use after write-docs approval — consolidates the work into a PR against the parent branch with all checks green (the default outcome) and records the release in .rulebook/<task-folder>/deployment.md; the human reviews and merges, and the pipeline deploys on merge.
 ---
 
 # Deploy Release
@@ -18,7 +18,7 @@ that document ever disagree, the rulebook document wins.
    the PR flow below is mandatory — never improvise an exception.
 3. **Work on a sub-branch** — cut directly from main (the default deployable branch) or from
    another sub-branch.
-4. **Prepare the release** in `.rulebook/<task-slug>/deployment.md`, starting with
+4. **Prepare the release** in `.rulebook/<task-folder>/deployment.md`, starting with
    `Status: Pending`: version/tag (the project's convention, else SemVer + tag), changelog
    cut (Unreleased → new version), release notes, rollback plan.
 5. **Never commit secrets** and never echo them into reports — use the project's existing
@@ -46,7 +46,7 @@ rollback plan — same PR flow, same gate.
 # Deployment — <task name>
 
 Status: Pending · Date: <YYYY-MM-DD> · Task size: <full | lightweight>
-Sources: `.rulebook/<task-slug>/spec.md`, `.rulebook/<task-slug>/testing.md`, `.rulebook/<task-slug>/documentation.md`
+Sources: `.rulebook/<task-folder>/spec.md`, `.rulebook/<task-folder>/testing.md`, `.rulebook/<task-folder>/documentation.md`
 
 ## Release
 

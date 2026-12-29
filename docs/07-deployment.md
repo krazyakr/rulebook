@@ -6,10 +6,10 @@ Prepare and release the software safely. The default outcome of this phase is a 
 
 ## Rules
 
-- Start only when Phase 6 is complete: the documentation report at `.rulebook/<task-slug>/documentation.md` shows `Status: Reviewed`, and the upstream chain is intact — spec `Approved`, test evidence in `testing.md`, exception reviews done where they fired. Verify before preparing the release.
+- Start only when Phase 6 is complete: the documentation report at `.rulebook/<task-folder>/documentation.md` shows `Status: Reviewed`, and the upstream chain is intact — spec `Approved`, test evidence in `testing.md`, exception reviews done where they fired. Verify before preparing the release.
 - The pipeline works on sub-branches — cut directly from main or from another sub-branch. By default, main is the deployable branch.
 - Check the project's documentation for an explicit recorded deployment exception. Without one, the PR flow below is mandatory — never improvise an exception.
-- Prepare the release in `.rulebook/<task-slug>/deployment.md`, starting with `Status: Pending`: version/tag, changelog cut, release notes, and rollback plan.
+- Prepare the release in `.rulebook/<task-folder>/deployment.md`, starting with `Status: Pending`: version/tag, changelog cut, release notes, and rollback plan.
 - Version releases using the project's existing convention; if none exists, use SemVer and tag the release commit.
 - The changelog cut belongs to this phase: move the Unreleased entries under the new version and write the release notes.
 - Write a rollback plan for every release — the concrete steps to return to the previous state. Documented is enough; it does not have to be rehearsed.
@@ -18,7 +18,7 @@ Prepare and release the software safely. The default outcome of this phase is a 
 - Present the PR to the human. The human asks other developers for review; once approved, the human merges. The agent never merges the PR.
 - The produced code deploys only when it reaches a branch that already has its deployment pipeline implemented — the merge triggers deployment. The agent does not deploy directly.
 - If the project has a recorded deployment exception, follow it exactly — including any direct-deploy steps, failure handling (execute the rollback plan and report; never leave a half-shipped state unreported), and smoke checks it specifies.
-- Append the release record to `.rulebook/<task-slug>/deployment.md`: PR, checks status, version, tag.
+- Append the release record to `.rulebook/<task-folder>/deployment.md`: PR, checks status, version, tag.
 - Never commit `.rulebook/`.
 - Scale depth to task size: full tasks get the complete release treatment; lightweight tasks get a minimal release — version/tag, changelog cut, release notes, and a brief rollback plan — same PR flow, same gate.
 
@@ -27,7 +27,7 @@ Prepare and release the software safely. The default outcome of this phase is a 
 - [ ] Phase 6 complete — docs report shows `Status: Reviewed`; upstream chain intact
 - [ ] Project documentation checked for a recorded deployment exception (none → PR flow mandatory)
 - [ ] Work on a sub-branch (cut from main or from another sub-branch)
-- [ ] Release prepared in `.rulebook/<task-slug>/deployment.md` with `Status: Pending`
+- [ ] Release prepared in `.rulebook/<task-folder>/deployment.md` with `Status: Pending`
 - [ ] Version follows the project's convention (or SemVer + tag when none exists)
 - [ ] Changelog cut: Unreleased entries moved under the new version; release notes written
 - [ ] Rollback plan documented — concrete steps back to the previous state
@@ -38,7 +38,7 @@ Prepare and release the software safely. The default outcome of this phase is a 
 
 ## Output
 
-A pull request against the parent branch with all checks green — the default outcome — plus the release record at `.rulebook/<task-slug>/deployment.md` including the rollback plan. Deployment follows when the human-approved PR merges into a branch with a deployment pipeline.
+A pull request against the parent branch with all checks green — the default outcome — plus the release record at `.rulebook/<task-folder>/deployment.md` including the rollback plan. Deployment follows when the human-approved PR merges into a branch with a deployment pipeline.
 
 ## Gate
 
@@ -50,7 +50,7 @@ Human approval, always — exercised through the PR: the human asks other develo
 # Deployment — <task name>
 
 Status: Pending · Date: <YYYY-MM-DD> · Task size: <full | lightweight>
-Sources: `.rulebook/<task-slug>/spec.md`, `.rulebook/<task-slug>/testing.md`, `.rulebook/<task-slug>/documentation.md`
+Sources: `.rulebook/<task-folder>/spec.md`, `.rulebook/<task-folder>/testing.md`, `.rulebook/<task-folder>/documentation.md`
 
 ## Release
 

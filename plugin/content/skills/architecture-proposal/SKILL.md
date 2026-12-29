@@ -1,6 +1,6 @@
 ---
 name: architecture-proposal
-description: Run Phase 2 (Architecture) for a task with a completed discovery brief. Use after discovery and before specification — turns .rulebook/<task-slug>/discovery.md into an architecture proposal at .rulebook/<task-slug>/architecture.md.
+description: Run Phase 2 (Architecture) for a task with a completed discovery brief. Use after discovery and before specification — turns .rulebook/<task-folder>/discovery.md into an architecture proposal at .rulebook/<task-folder>/architecture.md.
 ---
 
 # Architecture Proposal
@@ -11,13 +11,13 @@ and that document ever disagree, the rulebook document wins.
 
 ## Steps
 
-1. **Verify the input.** A discovery brief must exist at `.rulebook/<task-slug>/discovery.md`
+1. **Verify the input.** A discovery brief must exist at `.rulebook/<task-folder>/discovery.md`
    with zero open questions. If it does not, run the `run-discovery` skill first.
 2. **Read the brief.** The proposal must answer the brief — never design from conversation
    memory alone.
 3. **Examine the codebase.** Ground every integration claim in files you actually read; the
    design must work with the code that exists.
-4. **Write the proposal** to `.rulebook/<task-slug>/architecture.md` using the template
+4. **Write the proposal** to `.rulebook/<task-folder>/architecture.md` using the template
    below — all ten sections for full-pipeline tasks, a one-paragraph summary for lightweight
    tasks.
 5. **Record decisions** in the single "Decisions & trade-offs" section: the decision, the
@@ -35,7 +35,7 @@ and that document ever disagree, the rulebook document wins.
 ````markdown
 # Architecture Proposal — <task name>
 
-Date: <YYYY-MM-DD> · Task size: <full | lightweight> · Source brief: `.rulebook/<task-slug>/discovery.md`
+Date: <YYYY-MM-DD> · Task size: <full | lightweight> · Source brief: `.rulebook/<task-folder>/discovery.md`
 
 ## Components & Responsibilities
 

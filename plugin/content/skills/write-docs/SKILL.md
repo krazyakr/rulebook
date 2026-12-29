@@ -1,6 +1,6 @@
 ---
 name: write-docs
-description: Run Phase 6 (Documentation) for a tested task. Use after run-tests — updates the project's docs to the shipped state and writes the review-gated report to .rulebook/<task-slug>/documentation.md.
+description: Run Phase 6 (Documentation) for a tested task. Use after run-tests — updates the project's docs to the shipped state and writes the review-gated report to .rulebook/<task-folder>/documentation.md.
 ---
 
 # Write Docs
@@ -12,7 +12,7 @@ file and that document ever disagree, the rulebook document wins.
 ## Steps
 
 1. **Verify the input.** Phase 5 must be complete: the test report exists at
-   `.rulebook/<task-slug>/testing.md` and — if the exception gate fired — the human reviewed
+   `.rulebook/<task-folder>/testing.md` and — if the exception gate fired — the human reviewed
    it. If it does not, run `run-tests` first.
 2. **Read the spec, the test report, and the shipped code.** Document what exists — the
    shipped state, never the planned state, never conversation memory alone.
@@ -20,7 +20,7 @@ file and that document ever disagree, the rulebook document wins.
    generated from Swagger/OpenAPI annotations where the stack uses them), changelog entries
    under an Unreleased section, and inline code docs where they aid maintenance. A doc that
    does not apply is skipped only with a reason recorded in the report.
-4. **Write the report** to `.rulebook/<task-slug>/documentation.md` using the template below,
+4. **Write the report** to `.rulebook/<task-folder>/documentation.md` using the template below,
    starting with `Status: Pending`. Lightweight tasks: update only the docs the task touches —
    the gate applies either way.
 5. **Present the docs to the human and obtain explicit approval.** Only then flip the status
@@ -33,7 +33,7 @@ file and that document ever disagree, the rulebook document wins.
 # Documentation — <task name>
 
 Status: Pending · Date: <YYYY-MM-DD> · Task size: <full | lightweight>
-Sources: `.rulebook/<task-slug>/spec.md`, `.rulebook/<task-slug>/testing.md`
+Sources: `.rulebook/<task-folder>/spec.md`, `.rulebook/<task-folder>/testing.md`
 
 ## Docs Updated
 

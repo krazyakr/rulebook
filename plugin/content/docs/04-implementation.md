@@ -6,19 +6,19 @@ Build exactly what the approved spec defines — nothing more, nothing less — 
 
 ## Rules
 
-- Start only from an **approved** spec (`.rulebook/<task-slug>/spec.md` with `Status: Approved`). Verify the status header before writing any code.
+- Start only from an **approved** spec (`.rulebook/<task-folder>/spec.md` with `Status: Approved`). Verify the status header before writing any code.
 - Read the spec's acceptance criteria and the architecture proposal before coding. Never build from conversation memory alone.
 - **Follow the project's existing architecture and code conventions.** Before writing code, study the repo — directory layout, layering, naming, formatting/lint configuration, test patterns — and conform to them, unless the approved architecture proposal or spec explicitly directs otherwise. Record the conventions observed, with file references, in the implementation plan.
 - **Greenfield default:** when the project has no established architecture or conventions (a project being started), structure the code as modules using a controller + service architecture with DTOs and entities: controllers handle requests and stay thin, services hold the business logic, DTOs cross the boundaries, entities are the domain/persistence models.
 - **New architecture or conventions require prior approval.** If the task calls for an architecture or code convention the project does not already have — and neither the approved architecture proposal, the spec, nor the greenfield default covers it — stop and propose it to the human, rationale and alternatives included, and implement only after explicit approval. Never introduce a new pattern unilaterally.
-- Write a short implementation plan to `.rulebook/<task-slug>/implementation.md` before coding: per-criterion approach, files to touch, test framework, conventions observed, and order of work.
+- Write a short implementation plan to `.rulebook/<task-folder>/implementation.md` before coding: per-criterion approach, files to touch, test framework, conventions observed, and order of work.
 - **Always follow TDD**: for each acceptance criterion, write the failing test first, implement until it passes, then refactor. Never write implementation code without a failing test.
 - If the repo has no test infrastructure, pick the ecosystem-standard framework for the stack, record the choice in the implementation plan, and proceed.
 - Make one git commit per implemented acceptance criterion. Message: Conventional Commits style with a criterion reference (e.g. `feat: add rate limiter (criterion 3)`). Follow the repo's existing commit and branch conventions where they exist.
 - Blockers: a gap in the spec goes through the Phase 3 amendment + re-approval flow; environment or other issues stop and ask the human. Never guess.
 - Deviations from the spec are flagged to the human before acceptance — never silently accepted.
-- Out-of-scope findings (bugs, tech debt, improvements): never touch them; record them in `.rulebook/<task-slug>/findings.md` and report to the human.
-- Append a completion report to `.rulebook/<task-slug>/implementation.md` when done: per-criterion status with test results, deviations and their resolutions, findings, and build status.
+- Out-of-scope findings (bugs, tech debt, improvements): never touch them; record them in `.rulebook/<task-folder>/findings.md` and report to the human.
+- Append a completion report to `.rulebook/<task-folder>/implementation.md` when done: per-criterion status with test results, deviations and their resolutions, findings, and build status.
 - Never commit `.rulebook/`.
 
 ## Checklist
@@ -27,7 +27,7 @@ Build exactly what the approved spec defines — nothing more, nothing less — 
 - [ ] Existing architecture and code conventions studied and recorded in the plan, with file references
 - [ ] Greenfield: code follows the controller + service default with DTOs and entities
 - [ ] New architecture or convention: proposed to the human and approved before implementation
-- [ ] Implementation plan written to `.rulebook/<task-slug>/implementation.md`
+- [ ] Implementation plan written to `.rulebook/<task-folder>/implementation.md`
 - [ ] Test infrastructure exists, or the framework was chosen and recorded in the plan
 - [ ] TDD cycle followed for every acceptance criterion: failing test → implement → refactor
 - [ ] One commit per criterion, Conventional style with criterion reference
@@ -37,7 +37,7 @@ Build exactly what the approved spec defines — nothing more, nothing less — 
 
 ## Output
 
-Working code implementing every acceptance criterion of the approved spec, built test-first with one commit per criterion, plus the plan and completion report in `.rulebook/<task-slug>/implementation.md`.
+Working code implementing every acceptance criterion of the approved spec, built test-first with one commit per criterion, plus the plan and completion report in `.rulebook/<task-folder>/implementation.md`.
 
 ## Gate
 
@@ -48,7 +48,7 @@ Defined per project — but three points are fixed by the rulebook: implementati
 ```markdown
 # Implementation — <task name>
 
-Date: <YYYY-MM-DD> · Spec: `.rulebook/<task-slug>/spec.md` (Approved <date>)
+Date: <YYYY-MM-DD> · Spec: `.rulebook/<task-folder>/spec.md` (Approved <date>)
 
 ## Plan
 
