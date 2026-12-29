@@ -43,21 +43,21 @@ err() {
 dest_state() {
   local d="$1" name
   if [ -L "$d" ]; then
-    DEST_STATE=symlink
+    DEST_STATE="symlink"
   elif [ ! -e "$d" ]; then
-    DEST_STATE=absent
+    DEST_STATE="absent"
   elif [ ! -d "$d" ]; then
-    DEST_STATE=file
+    DEST_STATE="file"
   elif [ -f "$d/package.json" ]; then
     name="$(sed -n 's/.*"name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' \
       "$d/package.json" | sed -n '1p')"
     if [ "$name" = "opencode-rulebook" ]; then
-      DEST_STATE=ours
+      DEST_STATE="ours"
     else
-      DEST_STATE=foreign
+      DEST_STATE="foreign"
     fi
   else
-    DEST_STATE=foreign
+    DEST_STATE="foreign"
   fi
 }
 
