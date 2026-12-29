@@ -695,11 +695,22 @@ printf 'Linux\n'"
 }
 
 test_17_docs() {
-  # Phase 6 deliverable (README.md, INDEX.md, plugin/README.md one-liner,
-  # CHANGELOG Unreleased entry): the pipeline runs testing before docs, so
-  # this criterion is tracked but deferred — phase 6 replaces it with live
-  # assertions on the doc files.
-  DEFER=1
+  # criterion 17 (phase 6 deliverable): README, INDEX, and plugin/README
+  # advertise the one-liner install; CHANGELOG has an Unreleased entry
+  # describing the script. Live assertions — replaces the phase 5 deferral.
+  local oneliner='curl -fsSL https://raw.githubusercontent.com/krazyakr/rulebook/main/install-plugin.sh | bash'
+
+  grep -qF -- "$oneliner" "$REPO/README.md" ||
+    fail "README.md does not advertise the one-liner"
+  grep -qF -- "$oneliner" "$REPO/INDEX.md" ||
+    fail "INDEX.md does not advertise the one-liner"
+  grep -qF -- "$oneliner" "$REPO/plugin/README.md" ||
+    fail "plugin/README.md does not advertise the one-liner"
+
+  # the CHANGELOG's Unreleased section mentions the script
+  awk '/^## \[Unreleased\]/{f=1;next} /^## \[/{f=0} f' "$REPO/CHANGELOG.md" |
+    grep -qF 'install-plugin.sh' ||
+    fail "CHANGELOG Unreleased section does not mention install-plugin.sh"
 }
 
 test_18_write_confinement() {

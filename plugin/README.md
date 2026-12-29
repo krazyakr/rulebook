@@ -27,6 +27,15 @@ model can read the authoritative phase rules on demand.
 
 ## Install
 
+The quickest way — fetches the latest release from GitHub and installs it into
+`.opencode/plugins/` (OpenCode discovers it automatically; no config edits):
+
+    curl -fsSL https://raw.githubusercontent.com/krazyakr/rulebook/main/install-plugin.sh | bash
+
+Add `--global` for every project on the machine, pin a release with
+`--version v0.1.0`, or remove an install with `--uninstall`; `--help` documents
+all options. The remaining methods below install from a rulebook checkout.
+
 ### Project level
 
 From a project that has the rulebook installed via `install.sh` (which places
