@@ -82,3 +82,7 @@ The rulebook itself and `AGENTS.md` (the universal entry point) are always insta
 ### OpenCode plugin
 
 `plugin/` packages the rulebook as an OpenCode plugin (`opencode-rulebook`): the 7 pipeline skills (deduplicated against discovered skills), detection-gated instruction injection, a `/rulebook` command, a `rulebook_status` agent tool, and spec-gate enforcement. Install and options: [`plugin/README.md`](plugin/README.md).
+
+The one-liner installer fetches a release from GitHub and drops it into `.opencode/plugins/` (`--global` for machine-wide) — OpenCode discovers it automatically:
+
+    curl -fsSL https://raw.githubusercontent.com/krazyakr/rulebook/main/install-plugin.sh | bash

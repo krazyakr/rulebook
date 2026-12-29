@@ -20,15 +20,17 @@ Approval gates are defined per project. For each project the rulebook states whi
 
 ## Structure
 
-    README.md    You are here — overview and navigation
-    INDEX.md     Table of contents for every rule and doc (agents: start here)
-    AGENTS.md    Universal agent entry point — loaded by OpenCode, Codex, Claude Code, and more
-    CLAUDE.md    Imports AGENTS.md for Claude Code
-    docs/        Phase-by-phase guides, checklists, and templates
-    skills/      Reusable agent skills for recurring tasks
-    plugin/      OpenCode plugin package — the full pipeline for any OpenCode project
-    .github/     GitHub workflows — v* tags publish releases automatically
-    install.sh   Install the rulebook into a project, or wire agent tooling in place
+    README.md           You are here — overview and navigation
+    INDEX.md            Table of contents for every rule and doc (agents: start here)
+    AGENTS.md           Universal agent entry point — loaded by OpenCode, Codex, Claude Code, and more
+    CLAUDE.md           Imports AGENTS.md for Claude Code
+    docs/               Phase-by-phase guides, checklists, and templates
+    skills/             Reusable agent skills for recurring tasks
+    plugin/             OpenCode plugin package — the full pipeline for any OpenCode project
+    test/               Dependency-free bash test suites
+    .github/            GitHub workflows — v* tags publish releases automatically
+    install.sh          Install the rulebook into a project, or wire agent tooling in place
+    install-plugin.sh   One-liner installer for the OpenCode plugin (curl | bash)
 
 ## For AI agents
 
@@ -43,6 +45,10 @@ The rulebook works with any AGENTS.md-aware agent. To install it into a project,
 (`--opencode`, `--claude`, `--codex`, `--copilot`, or `--all` — combine freely.) The rulebook is copied under `<project>/rulebook/`, `AGENTS.md` — the universal entry point — is wired at the project root, the selected tools' skills directories are created (existing files are never overwritten — a pointer is appended at worst), and `.rulebook/` is added to `.gitignore`. Re-run after rulebook updates to refresh.
 
 OpenCode projects can also use the bundled plugin ([`plugin/README.md`](plugin/README.md)): it registers the pipeline skills, injects the instructions into model calls, adds a `/rulebook` command and `rulebook_status` tool, and enforces the spec gate.
+
+The one-liner installs it from the latest GitHub release — into the current project, or machine-wide with `--global`:
+
+    curl -fsSL https://raw.githubusercontent.com/krazyakr/rulebook/main/install-plugin.sh | bash
 
 ## License
 

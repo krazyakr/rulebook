@@ -6,6 +6,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-29
+
 ### Added
 
 - **Automatic GitHub Releases:** pushing a `v*` tag now publishes the repo's
@@ -21,6 +23,12 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   Ready for download, unzip, and install; dependencies are installed on the
   target with `npm install` (the lockfile ships for reproducibility), and
   nothing else — no `node_modules`, no dev files — is in the archive.
+- **Plugin install script:** `install-plugin.sh` — a standalone `curl | bash`
+  installer for the OpenCode plugin: the latest release (or a pinned
+  `--version`, which skips the GitHub API) into the current project's
+  `.opencode/plugins/`, `--global` for machine-wide installs, in-place updates
+  on re-run, `--uninstall`, and opt-in `--with-deps`. OpenCode discovers the
+  plugin directory automatically — no config-file edits.
 
 ## [0.1.0] - 2026-12-28
 
