@@ -72,13 +72,39 @@ function detectedProject(): string {
   return dir;
 }
 
+/**
+ * Fixture content tree (7 fake skills with the real pipeline ids) — content/
+ * is generated, not committed, so these tests never depend on bundled content.
+ * Returns the temp dir; callers remove it.
+ */
+function fixtureContent(): string {
+  const dir = mkdtempSync(join(tmpdir(), "rulebook-resil-content-"));
+  for (const id of [
+    "architecture-proposal",
+    "deploy-release",
+    "implement-spec",
+    "run-discovery",
+    "run-tests",
+    "write-docs",
+    "write-spec",
+  ]) {
+    mkdirSync(join(dir, "skills", id), { recursive: true });
+    writeFileSync(
+      join(dir, "skills", id, "SKILL.md"),
+      `---\nname: ${id}\ndescription: Fixture skill ${id}.\n---\n\nFixture body.\n`,
+    );
+  }
+  return dir;
+}
+
 test("edge case: a throwing skill registration is logged and skipped, setup survives", async () => {
   const dir = detectedProject();
+  const content = fixtureContent();
   const errors: string[] = [];
   const origError = console.error;
   console.error = (...args: unknown[]) => void errors.push(args.map(String).join(" "));
   try {
-    const m = mockCtx(dir);
+    const m = mockCtx(dir, { contentDir: content });
     (m.ctx as any).skill.transform = async () => {
       throw new Error("simulated skill editor failure");
     };
@@ -94,16 +120,18 @@ test("edge case: a throwing skill registration is logged and skipped, setup surv
   } finally {
     console.error = origError;
     rmSync(dir, { recursive: true, force: true });
+    rmSync(content, { recursive: true, force: true });
   }
 });
 
 test("edge case: a throwing command registration is logged and skipped", async () => {
   const dir = detectedProject();
+  const content = fixtureContent();
   const errors: string[] = [];
   const origError = console.error;
   console.error = (...args: unknown[]) => void errors.push(args.map(String).join(" "));
   try {
-    const m = mockCtx(dir);
+    const m = mockCtx(dir, { contentDir: content });
     (m.ctx as any).command.transform = async () => {
       throw new Error("simulated command editor failure");
     };
@@ -114,16 +142,18 @@ test("edge case: a throwing command registration is logged and skipped", async (
   } finally {
     console.error = origError;
     rmSync(dir, { recursive: true, force: true });
+    rmSync(content, { recursive: true, force: true });
   }
 });
 
 test("edge case: a throwing permission-hook registration is logged and skipped", async () => {
   const dir = detectedProject();
+  const content = fixtureContent();
   const errors: string[] = [];
   const origError = console.error;
   console.error = (...args: unknown[]) => void errors.push(args.map(String).join(" "));
   try {
-    const m = mockCtx(dir);
+    const m = mockCtx(dir, { contentDir: content });
     (m.ctx as any).permission.hook = async () => {
       throw new Error("simulated permission failure");
     };
@@ -134,27 +164,31 @@ test("edge case: a throwing permission-hook registration is logged and skipped",
   } finally {
     console.error = origError;
     rmSync(dir, { recursive: true, force: true });
+    rmSync(content, { recursive: true, force: true });
   }
 });
 
 test("edge case: unreadable .rulebook (file, not dir) degrades to no tasks, hook never throws", async () => {
   const dir = mkdtempSync(join(tmpdir(), "rulebook-resil2-"));
+  const content = fixtureContent();
   try {
     writeFileSync(join(dir, ".rulebook"), "not a directory\n"); // readdirSync → ENOTDIR
-    const m = mockCtx(dir);
+    const m = mockCtx(dir, { contentDir: content });
     await plugin.setup(m.ctx);
     const evaln: any = { action: "edit", resources: [join(dir, "src", "app.ts")], effect: "ask" };
     await m.hooks["evaluate"](evaln); // must not throw
     assert.equal(evaln.effect, "ask", "scan failure → no tasks → no enforcement");
   } finally {
     rmSync(dir, { recursive: true, force: true });
+    rmSync(content, { recursive: true, force: true });
   }
 });
 
 test("NFR: context hook does zero filesystem work per call", async () => {
   const dir = detectedProject();
+  const content = fixtureContent();
   try {
-    const m = mockCtx(dir);
+    const m = mockCtx(dir, { contentDir: content });
     await plugin.setup(m.ctx);
     rmSync(join(dir, ".rulebook"), { recursive: true, force: true }); // delete from disk
     const system: { type: string; text: string }[] = [];
@@ -163,5 +197,6 @@ test("NFR: context hook does zero filesystem work per call", async () => {
     assert.equal(system[0].text, buildInstructionText());
   } finally {
     rmSync(dir, { recursive: true, force: true });
+    rmSync(content, { recursive: true, force: true });
   }
 });

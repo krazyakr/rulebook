@@ -1,3 +1,6 @@
+// Test-name criterion numbers: unnumbered legacy references ("criterion 3",
+// "criterion 4") point at the archived opencode-plugin spec; "criterion 5"
+// refers to the current spec (.rulebook/2026-12-29T22-03-35-dedup-plugin-content).
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -15,6 +18,7 @@ import {
 } from "../src/skills.ts";
 
 const pluginDir = join(fileURLToPath(import.meta.url), "..", "..");
+const repoRoot = join(pluginDir, "..");
 
 function skillFile(dir: string, name: string, desc: string): void {
   mkdirSync(join(dir, name), { recursive: true });
@@ -24,8 +28,10 @@ function skillFile(dir: string, name: string, desc: string): void {
   );
 }
 
-test("criterion 3: registrations parse frontmatter from the bundled content", () => {
-  const registrations = buildSkillRegistrations(join(pluginDir, "content"));
+test("criterion 5: the real skill sources at the repo root parse with valid frontmatter", () => {
+  // content/ is generated, so the tests validate the authored sources
+  // directly: the repo root has the same skills/<id>/SKILL.md layout.
+  const registrations = buildSkillRegistrations(repoRoot);
   const ids = registrations.map((r) => r.id).sort();
   assert.deepEqual(ids, [
     "architecture-proposal",
@@ -40,11 +46,33 @@ test("criterion 3: registrations parse frontmatter from the bundled content", ()
     assert.equal(r.name, r.id, `name defaults to the directory name when absent`);
     assert.ok(r.description.length > 10, `${r.id} needs a real description`);
     assert.match(r.content, /^---\nname:/, `${r.id} content is the SKILL.md text`);
-    assert.equal(r.path, join(pluginDir, "content", "skills", r.id, "SKILL.md"));
+    assert.equal(r.path, join(repoRoot, "skills", r.id, "SKILL.md"));
   }
   // descriptions come from the frontmatter, not the body
   const discovery = registrations.find((r) => r.id === "run-discovery")!;
   assert.match(discovery.description, /Phase 1 \(Discovery\)/);
+});
+
+test("criterion 5: frontmatter parsing against a fixture tree", () => {
+  const dir = mkdtempSync(join(tmpdir(), "rulebook-skills-fixture-"));
+  try {
+    skillFile(join(dir, "skills"), "alpha", "First fixture skill.");
+    skillFile(join(dir, "skills"), "beta", "Second fixture skill.");
+    skillFile(join(dir, "skills"), "gamma", "Third fixture skill.");
+    const registrations = buildSkillRegistrations(dir);
+    assert.deepEqual(
+      registrations.map((r) => r.id),
+      ["alpha", "beta", "gamma"],
+    );
+    for (const r of registrations) {
+      assert.equal(r.name, r.id);
+      assert.ok(r.description.length > 0);
+      assert.match(r.content, /^---\nname:/);
+      assert.equal(r.path, join(dir, "skills", r.id, "SKILL.md"));
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("criterion 3: frontmatter name overrides the directory name", () => {

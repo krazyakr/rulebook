@@ -15,11 +15,11 @@
 #   --copilot     write .github/copilot-instructions.md (VS Code Copilot)
 #   --all         all of the above
 #
-# The rulebook itself and AGENTS.md (the universal entry point, read
-# natively by every AGENTS.md-aware tool) are always installed, and
-# .rulebook/ is always added to .gitignore — options only add the
-# tool-specific skill wiring. With no options, only the rulebook and
-# AGENTS.md are installed.
+# The rulebook itself, AGENTS.md (the universal entry point, read
+# natively by every AGENTS.md-aware tool), and the OpenCode plugin
+# (rulebook/plugin/, with its content generated at install time) are always
+# installed, and .rulebook/ is always added to .gitignore — options only add
+# the tool-specific skill wiring.
 #
 # Existing project files are never overwritten — at worst, a pointer is
 # appended. Re-run after rulebook updates to refresh an installation.
@@ -40,8 +40,8 @@ options — tool targets, combine freely:
   --copilot     write .github/copilot-instructions.md (VS Code Copilot)
   --all         all of the above
 
-The rulebook + AGENTS.md are always installed; options add tool-specific
-skill wiring. With no options, only the rulebook + AGENTS.md are installed.
+The rulebook + AGENTS.md + the OpenCode plugin are always installed;
+options add tool-specific skill wiring.
 EOF
 }
 
@@ -138,10 +138,31 @@ if [ -e "$RB" ] && [ ! -f "$RB/$MARKER" ]; then
   exit 1
 fi
 
+# The plugin ships with every install; fail loudly — before touching the
+# target — if the source tree is incomplete.
+if [ ! -f "$SRC/plugin/package.json" ]; then
+  echo "error: $SRC/plugin/package.json is missing — the plugin cannot be installed." >&2
+  exit 1
+fi
+
 rm -rf "$RB"
 mkdir -p "$RB"
 cp "$SRC/AGENTS.md" "$SRC/INDEX.md" "$RB/"
 cp -R "$SRC/docs" "$SRC/skills" "$RB/"
+
+# Plugin runtime set — mirrors the release artifact (package.json,
+# package-lock.json when present, src/, plus README/tsconfig/sync script).
+# content/ is NOT copied: the installed sync-content.sh generates it in
+# place, so it always matches the docs/ and skills/ installed alongside.
+mkdir -p "$RB/plugin"
+cp "$SRC/plugin/package.json" "$RB/plugin/"
+if [ -f "$SRC/plugin/package-lock.json" ]; then
+  cp "$SRC/plugin/package-lock.json" "$RB/plugin/"
+fi
+cp -R "$SRC/plugin/src" "$RB/plugin/"
+cp "$SRC/plugin/README.md" "$SRC/plugin/tsconfig.json" "$SRC/plugin/sync-content.sh" "$RB/plugin/"
+"$RB/plugin/sync-content.sh"
+
 printf 'rulebook installed %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RB/$MARKER"
 
 # AGENTS.md at the project root — the universal entry point; never overwrite existing content
@@ -211,7 +232,7 @@ fi
 
 if [ ${#TOOLS[@]} -eq 0 ]; then
   echo
-  echo "note: no tool selected — installed the rulebook + AGENTS.md only."
+  echo "note: no tool selected — installed the rulebook + AGENTS.md + plugin only."
   echo "      re-run with --opencode, --claude, --codex, --copilot, or --all to wire skill discovery."
 fi
 

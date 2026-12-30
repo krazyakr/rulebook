@@ -1,0 +1,254 @@
+#!/usr/bin/env bash
+#
+# Tests for install.sh — live, sandboxed, dependency-free, offline.
+#
+# Usage:
+#   ./test/install.sh [filter]    run tests whose name contains <filter>
+#
+# Every test runs in its own sandbox: the install target is a temp dir, and
+# the fixture-repo tests build a minimal rulebook source tree (no
+# plugin/content — it is generated at install time).
+set -uo pipefail
+
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+SCRIPT="$REPO/install.sh"
+FILTER="${1:-}"
+
+PASS=0
+FAIL=0
+SKIP=0
+DEFER=0
+CUR=""
+TFAILS=""
+SANDBOXES=""
+
+# --- sandbox & run helpers ---
+
+sandbox() {
+  local d
+  d="$(mktemp -d "${TMPDIR:-/tmp}/rbtest.XXXXXX")"
+  mkdir -p "$d/target"
+  SANDBOXES="$SANDBOXES $d"
+  printf '%s\n' "$d"
+}
+
+# run <sandbox> <script> [args...] — runs the script in the sandbox; sets RC, OUT, ERR
+run() {
+  local sb="$1" script="$2"
+  shift 2
+  (
+    cd "$sb" &&
+      bash "$script" "$@" >"$sb/out" 2>"$sb/err"
+  )
+  RC=$?
+  OUT="$(cat "$sb/out")"
+  ERR="$(cat "$sb/err")"
+}
+
+# fixture_repo <sandbox> — a minimal but complete rulebook source tree in
+# <sandbox>/src (AGENTS.md, INDEX.md, docs/, skills/, plugin/ runtime set,
+# install.sh). No plugin/content: the installer generates it. Prints the root.
+fixture_repo() {
+  local root="$1/src"
+  mkdir -p "$root/docs" "$root/skills/run-discovery" "$root/plugin/src"
+  printf '# Rulebook\n' >"$root/AGENTS.md"
+  printf '# Index\n' >"$root/INDEX.md"
+  printf '# Phase 1 — Discovery\n\nFixture discovery doc.\n' >"$root/docs/01-discovery.md"
+  printf -- '---\nname: run-discovery\ndescription: Fixture discovery skill.\n---\n\nBody.\n' \
+    >"$root/skills/run-discovery/SKILL.md"
+  printf '{\n  "name": "opencode-rulebook"\n}\n' >"$root/plugin/package.json"
+  printf 'export default {};\n' >"$root/plugin/src/index.ts"
+  cp "$REPO/plugin/sync-content.sh" "$root/plugin/sync-content.sh"
+  printf '# Plugin\n' >"$root/plugin/README.md"
+  printf '{\n  "compilerOptions": {}\n}\n' >"$root/plugin/tsconfig.json"
+  cp "$REPO/install.sh" "$root/install.sh"
+  printf '%s\n' "$root"
+}
+
+# --- assertions (append to TFAILS; test is ok only when TFAILS is empty) ---
+
+fail() { TFAILS="$TFAILS
+  - $1"; }
+
+chk_rc() {
+  [ "$RC" = "$1" ] || fail "exit code: want $1, got $RC (stderr: $(printf '%s' "$ERR" | head -c 200))"
+}
+
+chk_out() {
+  printf '%s' "$OUT" | grep -qF -- "$1" || fail "stdout missing: $1"
+}
+
+chk_err() {
+  printf '%s' "$ERR" | grep -qF -- "$1" || fail "stderr missing: $1"
+}
+
+chk_file() {
+  [ -f "$1" ] || fail "missing file: $1"
+}
+
+chk_dir() {
+  [ -d "$1" ] || fail "missing dir: $1"
+}
+
+chk_gone() {
+  [ ! -e "$1" ] || fail "should not exist: $1"
+}
+
+# chk_same <a> <b> — byte-identical files
+chk_same() {
+  cmp -s "$1" "$2" || fail "not byte-identical: $1 vs $2"
+}
+
+# --- test cases ---
+
+test_01_structure() {
+  chk_file "$SCRIPT"
+  [ -x "$SCRIPT" ] || fail "not executable"
+  head -1 "$SCRIPT" | grep -qxF '#!/usr/bin/env bash' || fail "bad shebang"
+  grep -q '^set -euo pipefail$' "$SCRIPT" || fail "missing set -euo pipefail"
+  bash -n "$SCRIPT" || fail "syntax error (bash -n)"
+}
+
+test_02_installs_plugin_with_generated_content() {
+  local sb
+  sb="$(sandbox)"
+
+  # Real repo, temp target: the documented "./rulebook/plugin" must exist and
+  # carry freshly generated content.
+  run "$sb" "$SCRIPT" "$sb/target"
+  chk_rc 0
+
+  local p="$sb/target/rulebook/plugin"
+  chk_dir "$p"
+  chk_file "$p/package.json"
+  chk_file "$p/src/index.ts"
+  chk_file "$p/sync-content.sh"
+  [ -x "$p/sync-content.sh" ] || fail "installed sync-content.sh is not executable"
+  chk_file "$p/README.md"
+  chk_file "$p/tsconfig.json"
+  if [ -f "$REPO/plugin/package-lock.json" ]; then
+    chk_file "$p/package-lock.json"
+  fi
+
+  # Generated content: 7 docs + 7 SKILL.md, byte-identical to the sources.
+  local n f name
+  n="$(find "$p/content/docs" -name '*.md' 2>/dev/null | wc -l)"
+  [ "$n" = 7 ] || fail "content/docs has $n files, want 7"
+  for f in "$REPO"/docs/*.md; do
+    chk_same "$f" "$p/content/docs/$(basename "$f")"
+  done
+  n="$(find "$p/content/skills" -name 'SKILL.md' 2>/dev/null | wc -l)"
+  [ "$n" = 7 ] || fail "content/skills has $n SKILL.md files, want 7"
+  for f in "$REPO"/skills/*/SKILL.md; do
+    name="$(basename "$(dirname "$f")")"
+    chk_same "$f" "$p/content/skills/$name/SKILL.md"
+  done
+
+  # The explicit file list keeps dev clutter out of the installed copy.
+  chk_gone "$p/node_modules"
+  chk_gone "$p/test"
+}
+
+test_03_missing_package_json_fails_loudly() {
+  local sb src
+  sb="$(sandbox)"
+  src="$(fixture_repo "$sb")"
+  rm "$src/plugin/package.json"
+
+  run "$sb" "$src/install.sh" "$sb/target"
+  chk_rc 1
+  chk_err "plugin/package.json"
+  # Fail loudly before touching the target: no plugin directory left behind.
+  chk_gone "$sb/target/rulebook/plugin"
+}
+
+test_04_rerun_refreshes_installed_content() {
+  local sb src
+  sb="$(sandbox)"
+  src="$(fixture_repo "$sb")"
+
+  run "$sb" "$src/install.sh" "$sb/target"
+  chk_rc 0
+  local p="$sb/target/rulebook/plugin"
+  chk_same "$src/docs/01-discovery.md" "$p/content/docs/01-discovery.md"
+  chk_same "$src/skills/run-discovery/SKILL.md" "$p/content/skills/run-discovery/SKILL.md"
+
+  # Update the source doc, re-run: the installed content must refresh — no
+  # stale content may survive a re-install.
+  printf '\nUpdated after install.\n' >>"$src/docs/01-discovery.md"
+  run "$sb" "$src/install.sh" "$sb/target"
+  chk_rc 0
+  chk_same "$src/docs/01-discovery.md" "$p/content/docs/01-discovery.md"
+  grep -q "Updated after install." "$p/content/docs/01-discovery.md" ||
+    fail "stale content survived the re-install"
+}
+
+test_05_installed_content_consumable_by_plugin() {
+  local sb p
+  sb="$(sandbox)"
+
+  # E2E of the install path's boundary (architecture data flow #3): the
+  # installed sync-content.sh generates content/; the plugin's real reader
+  # (src/skills.ts, shipped inside the installed copy) must consume it —
+  # exactly the 7 pipeline skills, parseable frontmatter, real descriptions.
+  # Dependency-free: skills.ts only type-imports @opencode/plugin, so plain
+  # node (type stripping) reads the installed tree without node_modules.
+  run "$sb" "$SCRIPT" "$sb/target"
+  chk_rc 0
+  [ -z "$TFAILS" ] || return # install failed; the E2E below would be noise
+  p="$sb/target/rulebook/plugin"
+  chk_file "$p/src/skills.ts"
+
+  local out rc2
+  out="$(node --input-type=module -e "
+    const { buildSkillRegistrations } = await import('$p/src/skills.ts');
+    const regs = buildSkillRegistrations('$p/content');
+    const want = ['architecture-proposal', 'deploy-release', 'implement-spec',
+      'run-discovery', 'run-tests', 'write-docs', 'write-spec'];
+    const ids = regs.map((r) => r.id).sort();
+    if (JSON.stringify(ids) !== JSON.stringify(want)) {
+      console.log('ids mismatch: ' + JSON.stringify(ids));
+      process.exit(1);
+    }
+    for (const r of regs) {
+      if (r.description.length <= 10) { console.log('weak description: ' + r.id); process.exit(1); }
+      if (!r.content.startsWith('---')) { console.log('no frontmatter: ' + r.id); process.exit(1); }
+    }
+    console.log('ok');
+  " 2>&1)"
+  rc2=$?
+  [ "$rc2" = 0 ] || fail "installed content not consumable by the plugin reader (rc=$rc2): $out"
+  [ "$out" = ok ] || fail "unexpected reader output: $out"
+}
+
+# --- runner ---
+
+run_one() {
+  local fn="$1"
+  CUR="${fn#test_}"
+  TFAILS=""
+  DEFER=0
+  "$fn"
+  if [ "$DEFER" = 1 ]; then
+    SKIP=$((SKIP + 1))
+    printf 'skip %s (deferred to a later phase)\n' "$CUR"
+  elif [ -z "$TFAILS" ]; then
+    PASS=$((PASS + 1))
+    printf 'ok   %s\n' "$CUR"
+  else
+    FAIL=$((FAIL + 1))
+    printf 'FAIL %s%s\n' "$CUR" "$TFAILS"
+  fi
+}
+
+for fn in $(declare -F | sed -n 's/^declare -f //p' | grep '^test_' | sort); do
+  case "$fn" in
+    *"$FILTER"*) run_one "$fn" ;;
+  esac
+done
+
+# shellcheck disable=SC2086  # SANDBOXES is a whitespace-separated list of dirs
+rm -rf $SANDBOXES
+
+printf '\n%d passed, %d failed, %d skipped\n' "$PASS" "$FAIL" "$SKIP"
+[ "$FAIL" -eq 0 ]

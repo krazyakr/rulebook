@@ -30,3 +30,27 @@ test("criterion 15: README documents content sync", () => {
   assert.match(readme, /sync-content\.sh/);
   assert.match(readme, /--check/);
 });
+
+test("criterion 13: README states content/ is generated and git-ignored", () => {
+  assert.match(readme, /generated/, "content/ is described as generated");
+  assert.match(readme, /git-ignored/, "the generated state is git-ignored");
+  assert.ok(
+    !/content\/.*committed package/.test(readme),
+    "no 'committed package' claim for content/",
+  );
+  assert.match(
+    readme,
+    /checkout/,
+    "checkout users are told how to get content (run sync-content.sh)",
+  );
+});
+
+test("criterion 13: README lists contentDir in the options reference", () => {
+  assert.match(readme, /contentDir/, "the contentDir option is documented");
+  // The options reference carries the full option signature.
+  assert.match(
+    readme,
+    /enforce\?: boolean; contentDir\?: string/,
+    "the options reference lists both options",
+  );
+});

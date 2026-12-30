@@ -6,6 +6,26 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-30
+
+### Changed
+
+- **Plugin content is generated, not committed:** the files under
+  `plugin/content/` are removed from the repo and git-ignored — the release
+  workflow generates them from the tagged tree, and `install.sh` generates
+  them inside the installed copy (release archives are unchanged in content).
+  Loading the plugin from a bare checkout now needs `plugin/sync-content.sh`
+  run first; until then the plugin degrades gracefully and warns.
+
+### Added
+
+- **`install.sh` installs the plugin:** the documented
+  `"plugins": ["./rulebook/plugin"]` is now real — install mode copies the
+  plugin's runtime set into `<target>/rulebook/plugin/` and generates its
+  `content/` at install time; re-runs refresh it.
+- **Plugin `contentDir` option:** overrides the bundled content directory
+  (development/test override); only a non-empty string is honored.
+
 ## [0.3.0] - 2026-12-29
 
 ### Changed

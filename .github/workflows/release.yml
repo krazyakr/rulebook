@@ -23,6 +23,11 @@ jobs:
         with:
           ref: ${{ inputs.tag || github.ref }}
 
+      # content/ is generated, not committed — build it from this (tagged)
+      # tree so the artifact always carries content matching the release point.
+      - name: Generate plugin content
+        run: ./plugin/sync-content.sh
+
       - name: Create or update the release
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
