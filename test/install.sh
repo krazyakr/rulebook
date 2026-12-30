@@ -258,6 +258,27 @@ test_07_tool_instruction_files() {
   ! grep -qF '@AGENTS.md' "$c" || fail "CLAUDE.md still carries the @AGENTS.md import"
 }
 
+test_08_existing_agents_preserved() {
+  local sb src
+  sb="$(sandbox)"
+  src="$(fixture_repo "$sb")"
+  printf '# Project instructions\n\nDo things carefully.' >"$sb/target/AGENTS.md"
+
+  run "$sb" "$src/install.sh" "$sb/target"
+  chk_rc 0
+
+  local a="$sb/target/AGENTS.md"
+  # Original content preserved byte-for-byte at the start.
+  head -1 "$a" | grep -qxF '# Project instructions' || fail "original first line not preserved"
+  grep -qxF 'Do things carefully.' "$a" || fail "original content not preserved"
+  # Section appended exactly once, on its own line after a blank line
+  # (the file above deliberately has no trailing newline).
+  [ "$(grep -cF '<!-- rulebook -->' "$a")" = 1 ] || fail "marker not appended exactly once"
+  grep -qF 'read `rulebook/INDEX.md`' "$a" || fail "missing pointer"
+  awk '/^<!-- rulebook -->$/{ if (prev != "") exit 1 } { prev = $0 }' "$a" ||
+    fail "section not preceded by a blank line"
+}
+
 # --- runner ---
 
 run_one() {
