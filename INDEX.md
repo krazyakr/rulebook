@@ -6,7 +6,7 @@ Table of contents for this rulebook. **Agents: start here.**
 
 1. Identify the current phase of the task.
 2. Open that phase's document and follow its rules and checklist.
-3. Load only what is relevant — do not read the entire rulebook into context. The budget is generous even for low-sized windows (up to 256k tokens): the whole rulebook is ~14k tokens, and a phase's working set is ~3.5k tokens.
+3. Load only what is relevant — do not read the entire rulebook into context. The budget is generous even for low-sized windows (up to 256k tokens): the whole rulebook is ~13k tokens, and a phase's working set is ~3.5k tokens.
 
 ## Conventions
 
