@@ -386,6 +386,60 @@ test_12_wiring_requires_tool() {
   chk_gone "$src/.github/copilot-instructions.md"
 }
 
+test_13_docs_describe_section_merging() {
+  # Criterion 10: the docs present INDEX.md as the map and describe section
+  # merging — no claim of a shipped/copied agent instruction file.
+  local readme="$REPO/README.md" index="$REPO/INDEX.md"
+
+  # The README structure tree carries no AGENTS.md / CLAUDE.md lines.
+  local tree
+  tree="$(sed -n '/^## Structure$/,/^## /p' "$readme")"
+  [ -n "$tree" ] || fail "could not extract the structure tree"
+  ! printf '%s' "$tree" | grep -qF 'AGENTS.md' || fail "structure tree still lists AGENTS.md"
+  ! printf '%s' "$tree" | grep -qF 'CLAUDE.md' || fail "structure tree still lists CLAUDE.md"
+
+  # Both docs present INDEX.md as the map.
+  grep -qF '](INDEX.md) is the map' "$readme" || fail "README does not present INDEX.md as the map"
+  grep -qF 'Agents: start here' "$index" || fail "INDEX.md does not present itself as the agents' map"
+
+  # INDEX.md states the rulebook ships no instruction files and that the
+  # installer merges the section instead.
+  grep -qF 'ships no agent instruction files' "$index" ||
+    fail "INDEX.md does not state that no instruction files ship"
+  grep -qF 'installer merges a small section' "$index" ||
+    fail "INDEX.md does not describe section merging"
+}
+
+test_14_installed_tree_detected_by_plugin() {
+  local sb
+  sb="$(sandbox)"
+
+  # E2E of the architecture data flow's last hop: a real install (real repo,
+  # temp target) is detected by the plugin's real detector — the copy shipped
+  # inside the installed tree. Dependency-free: instructions.ts only imports
+  # node:fs/node:path, so plain node (type stripping) reads it without
+  # node_modules.
+  run "$sb" "$SCRIPT" --all "$sb/target"
+  chk_rc 0
+  [ -z "$TFAILS" ] || return # install failed; the E2E below would be noise
+
+  # Data flow #3: the section's pointer resolves — the map exists where the
+  # installed section points (rulebook/INDEX.md, relative to the target).
+  chk_file "$sb/target/rulebook/INDEX.md"
+
+  # Data flow #4: detectRulebook sees the installer's output — the marker in
+  # AGENTS.md and rulebook/INDEX.md — and reports the project as governed.
+  local out rc2
+  out="$(node --input-type=module -e "
+    const { detectRulebook } = await import('$sb/target/rulebook/plugin/src/instructions.ts');
+    if (!detectRulebook('$sb/target')) { console.log('not detected'); process.exit(1); }
+    console.log('ok');
+  " 2>&1)"
+  rc2=$?
+  [ "$rc2" = 0 ] || fail "installed tree not detected by the plugin (rc=$rc2): $out"
+  [ "$out" = ok ] || fail "unexpected detector output: $out"
+}
+
 # --- runner ---
 
 run_one() {
