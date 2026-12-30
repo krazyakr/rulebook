@@ -304,6 +304,42 @@ test_09_wiring_mode_sections() {
     fail "stale copilot message still emitted"
 }
 
+test_10_rerun_idempotent() {
+  local sb src
+  sb="$(sandbox)"
+  src="$(fixture_repo "$sb")"
+  printf '# Project instructions\n' >"$sb/target/AGENTS.md"
+
+  # Install mode: every touched file byte-identical after a re-run.
+  run "$sb" "$src/install.sh" --claude --copilot "$sb/target"
+  chk_rc 0
+  local files="$sb/target/AGENTS.md $sb/target/CLAUDE.md $sb/target/.github/copilot-instructions.md"
+  local snap="$sb/snap" f
+  mkdir -p "$snap"
+  for f in $files; do
+    cp "$f" "$snap/$(basename "$f")"
+    [ "$(grep -cF '<!-- rulebook -->' "$f")" = 1 ] || fail "marker not exactly once after first run: $f"
+  done
+  run "$sb" "$src/install.sh" --claude --copilot "$sb/target"
+  chk_rc 0
+  for f in $files; do
+    chk_same "$snap/$(basename "$f")" "$f"
+  done
+
+  # Wiring mode: same guarantee for the files it creates in the source tree.
+  run "$sb" "$src/install.sh" --claude --copilot "$src"
+  chk_rc 0
+  local wfiles="$src/AGENTS.md $src/CLAUDE.md $src/.github/copilot-instructions.md"
+  for f in $wfiles; do
+    cp "$f" "$snap/wired-$(basename "$f")"
+  done
+  run "$sb" "$src/install.sh" --claude --copilot "$src"
+  chk_rc 0
+  for f in $wfiles; do
+    chk_same "$snap/wired-$(basename "$f")" "$f"
+  done
+}
+
 # --- runner ---
 
 run_one() {
