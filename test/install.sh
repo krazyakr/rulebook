@@ -46,12 +46,11 @@ run() {
 }
 
 # fixture_repo <sandbox> — a minimal but complete rulebook source tree in
-# <sandbox>/src (AGENTS.md, INDEX.md, docs/, skills/, plugin/ runtime set,
+# <sandbox>/src (INDEX.md, docs/, skills/, plugin/ runtime set,
 # install.sh). No plugin/content: the installer generates it. Prints the root.
 fixture_repo() {
   local root="$1/src"
   mkdir -p "$root/docs" "$root/skills/run-discovery" "$root/plugin/src"
-  printf '# Rulebook\n' >"$root/AGENTS.md"
   printf '# Index\n' >"$root/INDEX.md"
   printf '# Phase 1 — Discovery\n\nFixture discovery doc.\n' >"$root/docs/01-discovery.md"
   printf -- '---\nname: run-discovery\ndescription: Fixture discovery skill.\n---\n\nBody.\n' \
@@ -219,6 +218,25 @@ test_05_installed_content_consumable_by_plugin() {
   rc2=$?
   [ "$rc2" = 0 ] || fail "installed content not consumable by the plugin reader (rc=$rc2): $out"
   [ "$out" = ok ] || fail "unexpected reader output: $out"
+}
+
+test_06_fresh_install_creates_agents_section() {
+  local sb src
+  sb="$(sandbox)"
+  src="$(fixture_repo "$sb")"
+
+  run "$sb" "$src/install.sh" "$sb/target"
+  chk_rc 0
+
+  local a="$sb/target/AGENTS.md"
+  chk_file "$a"
+  # Exactly the three-line section — nothing else.
+  local expected='<!-- rulebook -->
+
+This project follows the rulebook pipeline — read `rulebook/INDEX.md`.'
+  [ "$(cat "$a")" = "$expected" ] || fail "AGENTS.md is not exactly the rulebook section: $(cat "$a")"
+  # The rulebook itself ships no AGENTS.md.
+  chk_gone "$sb/target/rulebook/AGENTS.md"
 }
 
 # --- runner ---

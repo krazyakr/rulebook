@@ -15,13 +15,14 @@
 #   --copilot     write .github/copilot-instructions.md (VS Code Copilot)
 #   --all         all of the above
 #
-# The rulebook itself, AGENTS.md (the universal entry point, read
-# natively by every AGENTS.md-aware tool), and the OpenCode plugin
-# (rulebook/plugin/, with its content generated at install time) are always
-# installed, and .rulebook/ is always added to .gitignore — options only add
+# The rulebook itself and the OpenCode plugin (rulebook/plugin/, with its
+# content generated at install time) are always installed; a small rulebook
+# section is merged into the project's agent instruction files — AGENTS.md
+# always, CLAUDE.md with --claude, .github/copilot-instructions.md with
+# --copilot — and .rulebook/ is always added to .gitignore. Options only add
 # the tool-specific skill wiring.
 #
-# Existing project files are never overwritten — at worst, a pointer is
+# Existing project files are never overwritten — at worst, a section is
 # appended. Re-run after rulebook updates to refresh an installation.
 set -euo pipefail
 
@@ -40,8 +41,8 @@ options — tool targets, combine freely:
   --copilot     write .github/copilot-instructions.md (VS Code Copilot)
   --all         all of the above
 
-The rulebook + AGENTS.md + the OpenCode plugin are always installed;
-options add tool-specific skill wiring.
+The rulebook + a rulebook section in AGENTS.md + the OpenCode plugin are
+always installed; options add tool-specific skill wiring.
 EOF
 }
 
@@ -53,6 +54,31 @@ link() {
     return 0
   fi
   ln -sfn "$target" "$link"
+}
+
+# add_rulebook_section <file> <pointer> — merge the rulebook section into an
+# agent instruction file: create it when missing, append when the
+# <!-- rulebook --> marker is absent, and never duplicate it.
+add_rulebook_section() {
+  local file="$1" pointer="$2"
+  if [ -e "$file" ] && grep -qF '<!-- rulebook -->' "$file"; then
+    echo "kept     $file (rulebook section already present)"
+    return 0
+  fi
+  mkdir -p "$(dirname "$file")"
+  if [ ! -e "$file" ]; then
+    printf '%s\n\nThis project follows the rulebook pipeline — read `%s`.\n' \
+      '<!-- rulebook -->' "$pointer" >"$file"
+    echo "created  $file (rulebook section)"
+  else
+    # Start the section on a fresh line, separated by a blank line.
+    if [ -s "$file" ] && [ -n "$(tail -c 1 "$file")" ]; then
+      printf '\n' >>"$file"
+    fi
+    printf '\n%s\n\nThis project follows the rulebook pipeline — read `%s`.\n' \
+      '<!-- rulebook -->' "$pointer" >>"$file"
+    echo "appended rulebook section to $file"
+  fi
 }
 
 TOOLS=()
@@ -147,7 +173,7 @@ fi
 
 rm -rf "$RB"
 mkdir -p "$RB"
-cp "$SRC/AGENTS.md" "$SRC/INDEX.md" "$RB/"
+cp "$SRC/INDEX.md" "$RB/"
 cp -R "$SRC/docs" "$SRC/skills" "$RB/"
 
 # Plugin runtime set — mirrors the release artifact (package.json,
@@ -165,19 +191,9 @@ cp "$SRC/plugin/README.md" "$SRC/plugin/tsconfig.json" "$SRC/plugin/sync-content
 
 printf 'rulebook installed %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RB/$MARKER"
 
-# AGENTS.md at the project root — the universal entry point; never overwrite existing content
-if [ ! -e "$TARGET/AGENTS.md" ]; then
-  cp "$SRC/AGENTS.md" "$TARGET/AGENTS.md"
-  echo "created  AGENTS.md"
-elif grep -qF '<!-- rulebook -->' "$TARGET/AGENTS.md"; then
-  echo "kept     AGENTS.md (rulebook pointer already present)"
-else
-  {
-    printf '\n<!-- rulebook -->\n\n## Rulebook pipeline\n\n'
-    printf 'This project follows the seven-phase rulebook installed under `rulebook/`. Read `rulebook/AGENTS.md`, then `rulebook/INDEX.md`, and work the pipeline phase by phase. New task folders use `.rulebook/YYYY-MM-DDTHH-MM-SS-<task-slug>/` at the project root, with local creation time and a short kebab-case slug. Reuse existing task folders as named and never commit `.rulebook/`.\n'
-  } >> "$TARGET/AGENTS.md"
-  echo "appended rulebook pointer to AGENTS.md"
-fi
+# AGENTS.md at the project root — the agent's entry point; a small section
+# is merged in, existing content is never touched
+add_rulebook_section "$TARGET/AGENTS.md" "rulebook/INDEX.md"
 
 # .gitignore guard: .rulebook/ must never be committed
 if [ ! -f "$TARGET/.gitignore" ] || ! grep -qxF '.rulebook/' "$TARGET/.gitignore"; then
@@ -232,9 +248,9 @@ fi
 
 if [ ${#TOOLS[@]} -eq 0 ]; then
   echo
-  echo "note: no tool selected — installed the rulebook + AGENTS.md + plugin only."
+  echo "note: no tool selected — installed the rulebook + AGENTS.md section + plugin only."
   echo "      re-run with --opencode, --claude, --codex, --copilot, or --all to wire skill discovery."
 fi
 
 echo
-echo "Rulebook installed under $RB — agents enter via AGENTS.md; humans via rulebook/INDEX.md."
+echo "Rulebook installed under $RB — agents enter via the rulebook section in their instruction files; humans via rulebook/INDEX.md."
