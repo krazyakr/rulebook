@@ -234,6 +234,7 @@ test_06_fresh_install_creates_agents_section() {
 
   run "$sb" "$src/install.sh" "$sb/target"
   chk_rc 0
+  chk_out "created  $sb/target/AGENTS.md (rulebook section)"
 
   local a="$sb/target/AGENTS.md"
   chk_file "$a"
@@ -273,6 +274,7 @@ test_08_existing_agents_preserved() {
 
   run "$sb" "$src/install.sh" "$sb/target"
   chk_rc 0
+  chk_out "appended rulebook section to $sb/target/AGENTS.md"
 
   local a="$sb/target/AGENTS.md"
   # Original content preserved byte-for-byte at the start.
@@ -331,6 +333,7 @@ test_10_rerun_idempotent() {
   chk_rc 0
   for f in $files; do
     chk_same "$snap/$(basename "$f")" "$f"
+    chk_out "kept     $f (rulebook section already present)"
   done
 
   # Wiring mode: same guarantee for the files it creates in the source tree.
@@ -344,6 +347,7 @@ test_10_rerun_idempotent() {
   chk_rc 0
   for f in $wfiles; do
     chk_same "$snap/wired-$(basename "$f")" "$f"
+    chk_out "kept     $f (rulebook section already present)"
   done
 }
 
