@@ -134,6 +134,7 @@ if [ "$TARGET" = "$SRC" ]; then
       link "$TARGET/.claude/skills/$name" "../../skills/$name"
     done
     echo "wired    .claude/skills/ -> skills/ (Claude Code)"
+    add_rulebook_section "$TARGET/CLAUDE.md" "INDEX.md"
   fi
   if has_tool codex; then
     mkdir -p "$TARGET/.agents/skills"
@@ -149,8 +150,9 @@ if [ "$TARGET" = "$SRC" ]; then
     echo "wired    .opencode/skills/ -> skills/ (OpenCode)"
   fi
   if has_tool copilot; then
-    echo "kept     .github/copilot-instructions.md (ships with the repo)"
+    add_rulebook_section "$TARGET/.github/copilot-instructions.md" "INDEX.md"
   fi
+  add_rulebook_section "$TARGET/AGENTS.md" "INDEX.md"
   echo "Rulebook repo wiring complete."
   exit 0
 fi

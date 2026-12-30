@@ -279,6 +279,31 @@ test_08_existing_agents_preserved() {
     fail "section not preceded by a blank line"
 }
 
+test_09_wiring_mode_sections() {
+  local sb src
+  sb="$(sandbox)"
+  src="$(fixture_repo "$sb")"
+
+  run "$sb" "$src/install.sh" --claude --copilot "$src"
+  chk_rc 0
+
+  local a="$src/AGENTS.md" c="$src/CLAUDE.md" p="$src/.github/copilot-instructions.md" f
+  chk_file "$a"
+  chk_file "$c"
+  chk_file "$p"
+  for f in "$a" "$c" "$p"; do
+    grep -qF '<!-- rulebook -->' "$f" || fail "missing rulebook marker in $f"
+    grep -qF 'read `INDEX.md`' "$f" || fail "missing INDEX.md pointer in $f"
+    # Flat layout: never the installed-layout pointer.
+    ! grep -qF 'rulebook/INDEX.md' "$f" || fail "wrong pointer in $f"
+  done
+  # Skill wiring still happens.
+  chk_dir "$src/.claude/skills"
+  # The stale "ships with the repo" message is gone.
+  ! printf '%s%s' "$OUT" "$ERR" | grep -qF 'ships with the repo' ||
+    fail "stale copilot message still emitted"
+}
+
 # --- runner ---
 
 run_one() {
