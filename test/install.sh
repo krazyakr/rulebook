@@ -351,6 +351,41 @@ test_10_rerun_idempotent() {
   done
 }
 
+test_11_legacy_claude_import_untouched() {
+  local sb src
+  sb="$(sandbox)"
+  src="$(fixture_repo "$sb")"
+  # A legacy CLAUDE.md created by the old installer: @AGENTS.md import plus
+  # project content, no rulebook marker.
+  printf '@AGENTS.md\n\n# Claude project notes\n' >"$sb/target/CLAUDE.md"
+
+  run "$sb" "$src/install.sh" --claude "$sb/target"
+  chk_rc 0
+
+  local c="$sb/target/CLAUDE.md"
+  # The legacy import line and all existing content are left untouched.
+  head -1 "$c" | grep -qxF '@AGENTS.md' || fail "legacy @AGENTS.md import was modified"
+  grep -qxF '# Claude project notes' "$c" || fail "existing CLAUDE.md content not preserved"
+  # The section is appended below, exactly once.
+  [ "$(grep -cF '<!-- rulebook -->' "$c")" = 1 ] || fail "marker not appended exactly once"
+  grep -qF 'read `rulebook/INDEX.md`' "$c" || fail "missing pointer"
+}
+
+test_12_wiring_requires_tool() {
+  local sb src
+  sb="$(sandbox)"
+  src="$(fixture_repo "$sb")"
+
+  # Wiring mode with no tool option still errors out (unchanged).
+  run "$sb" "$src/install.sh" "$src"
+  chk_rc 1
+  chk_err "no tool selected"
+  # It fails before touching anything.
+  chk_gone "$src/AGENTS.md"
+  chk_gone "$src/CLAUDE.md"
+  chk_gone "$src/.github/copilot-instructions.md"
+}
+
 # --- runner ---
 
 run_one() {
