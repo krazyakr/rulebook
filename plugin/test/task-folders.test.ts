@@ -52,13 +52,11 @@ test("timestamp folders criterion 2: phases reuse the established folder and pro
 });
 
 test("timestamp folders criterion 3: entry points describe the same convention", () => {
-  for (const path of ["INDEX.md", "AGENTS.md"]) {
-    assert.ok(readSource(path).includes(newTaskPath), path);
-  }
+  assert.ok(readSource("INDEX.md").includes(newTaskPath));
   assert.ok(buildInstructionText().includes(newTaskPath));
 });
 
-test("timestamp folders criterion 3: installer adds the convention and preserves existing entry points", (t) => {
+test("timestamp folders criterion 3: installer merges the rulebook section and preserves existing files", (t) => {
   const project = mkdtempSync(join(tmpdir(), "rulebook-folder-install-"));
   t.after(() => rmSync(project, { recursive: true, force: true }));
   const installer = fileURLToPath(new URL("../../install.sh", import.meta.url));
@@ -69,7 +67,8 @@ test("timestamp folders criterion 3: installer adds the convention and preserves
   execFileSync("bash", [installer, project]);
   const installed = readFileSync(agents, "utf8");
   assert.ok(installed.startsWith(projectInstructions));
-  assert.ok(installed.includes(newTaskPath));
+  assert.ok(installed.includes("<!-- rulebook -->"));
+  assert.ok(installed.includes("read `rulebook/INDEX.md`"));
   assert.equal(readFileSync(join(project, "rulebook", phaseDoc), "utf8"), readSource(phaseDoc));
 
   execFileSync("bash", [installer, project]);
