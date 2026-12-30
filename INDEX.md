@@ -45,20 +45,16 @@ executable steps and reference the phase document for the authoritative rules.
 
 ## Packaging — every agent sees the pipeline
 
-The rulebook ships with universal agent entry points, so any AGENTS.md-aware tool picks it up automatically:
-
-- `AGENTS.md` — the pipeline instructions, read natively by OpenCode, Codex, Claude Code (v2.1.277+), Gemini CLI, Cursor, and other AGENTS.md-aware tools.
-- `CLAUDE.md` — imports `AGENTS.md` for Claude Code.
-- `.github/copilot-instructions.md` — points VS Code Copilot at `AGENTS.md`.
+The rulebook ships no agent instruction files. Instead, the installer merges a small section — an `<!-- rulebook -->` marker plus a one-line pointer to this map — into the project's agent instruction files: `AGENTS.md` always, `CLAUDE.md` with `--claude`, `.github/copilot-instructions.md` with `--copilot`. Existing files are appended to, never overwritten; missing files are created with the section.
 
 Skills are standard Agent Skills (`skills/<name>/SKILL.md`). Tool discovery is wired by symlink:
 
 | Tool | Instructions | Skills location |
 |------|--------------|-----------------|
-| OpenCode | `AGENTS.md` | `.opencode/skills/` — also reads `.claude/skills/` and `.agents/skills/` |
-| Claude Code | `AGENTS.md` / `CLAUDE.md` | `.claude/skills/` |
-| Codex | `AGENTS.md` | `.agents/skills/` |
-| Others (Gemini, Cursor, Zed, Copilot…) | `AGENTS.md` | read `skills/<name>/SKILL.md` directly — they are plain markdown |
+| OpenCode | rulebook section in `AGENTS.md` — plus the plugin injects the full contract | `.opencode/skills/` — also reads `.claude/skills/` and `.agents/skills/` |
+| Claude Code | rulebook section in `CLAUDE.md` | `.claude/skills/` |
+| Codex | rulebook section in `AGENTS.md` | `.agents/skills/` |
+| Others (Gemini, Cursor, Zed, Copilot…) | rulebook section in their instruction file | read `skills/<name>/SKILL.md` directly — they are plain markdown |
 
 ### Installing into a project
 
@@ -73,12 +69,12 @@ Tool wiring is explicit — select the tools the project actually uses:
 | Option | Wires |
 |--------|-------|
 | `--opencode` | `.opencode/skills/` |
-| `--claude` (alias `--claude-code`) | `.claude/skills/` + `CLAUDE.md` importing `AGENTS.md` |
+| `--claude` (alias `--claude-code`) | `.claude/skills/` + rulebook section in `CLAUDE.md` |
 | `--codex` | `.agents/skills/` |
-| `--copilot` | `.github/copilot-instructions.md` |
+| `--copilot` | `.github/copilot-instructions.md` (created, or section appended) |
 | `--all` | everything above |
 
-The rulebook itself, `AGENTS.md` (the universal entry point), and the OpenCode plugin are always installed, and `.rulebook/` is always added to `.gitignore` — options only add tool-specific skill wiring; with no options, only the rulebook + `AGENTS.md` + plugin are installed. Existing project files are never overwritten — at worst, a pointer is appended. Re-run after rulebook updates to refresh; `./install.sh [options] .` wires the rulebook repo itself.
+The rulebook itself and the OpenCode plugin are always installed, a rulebook section is always merged into the project's `AGENTS.md` (created if missing), and `.rulebook/` is always added to `.gitignore` — options only add tool-specific skill wiring; with no options, only the rulebook + `AGENTS.md` section + plugin are installed. Existing project files are never overwritten — at worst, a section is appended. Re-run after rulebook updates to refresh; `./install.sh [options] .` wires the rulebook repo itself.
 
 ### OpenCode plugin
 
