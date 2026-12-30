@@ -183,6 +183,44 @@ test_04_rerun_refreshes_installed_content() {
     fail "stale content survived the re-install"
 }
 
+test_05_installed_content_consumable_by_plugin() {
+  local sb p
+  sb="$(sandbox)"
+
+  # E2E of the install path's boundary (architecture data flow #3): the
+  # installed sync-content.sh generates content/; the plugin's real reader
+  # (src/skills.ts, shipped inside the installed copy) must consume it —
+  # exactly the 7 pipeline skills, parseable frontmatter, real descriptions.
+  # Dependency-free: skills.ts only type-imports @opencode/plugin, so plain
+  # node (type stripping) reads the installed tree without node_modules.
+  run "$sb" "$SCRIPT" "$sb/target"
+  chk_rc 0
+  [ -z "$TFAILS" ] || return # install failed; the E2E below would be noise
+  p="$sb/target/rulebook/plugin"
+  chk_file "$p/src/skills.ts"
+
+  local out rc2
+  out="$(node --input-type=module -e "
+    const { buildSkillRegistrations } = await import('$p/src/skills.ts');
+    const regs = buildSkillRegistrations('$p/content');
+    const want = ['architecture-proposal', 'deploy-release', 'implement-spec',
+      'run-discovery', 'run-tests', 'write-docs', 'write-spec'];
+    const ids = regs.map((r) => r.id).sort();
+    if (JSON.stringify(ids) !== JSON.stringify(want)) {
+      console.log('ids mismatch: ' + JSON.stringify(ids));
+      process.exit(1);
+    }
+    for (const r of regs) {
+      if (r.description.length <= 10) { console.log('weak description: ' + r.id); process.exit(1); }
+      if (!r.content.startsWith('---')) { console.log('no frontmatter: ' + r.id); process.exit(1); }
+    }
+    console.log('ok');
+  " 2>&1)"
+  rc2=$?
+  [ "$rc2" = 0 ] || fail "installed content not consumable by the plugin reader (rc=$rc2): $out"
+  [ "$out" = ok ] || fail "unexpected reader output: $out"
+}
+
 # --- runner ---
 
 run_one() {
