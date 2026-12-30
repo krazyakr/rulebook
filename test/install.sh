@@ -100,6 +100,13 @@ chk_same() {
 
 # --- test cases ---
 
+test_00_no_shipped_instruction_files() {
+  # The rulebook ships no agent instruction files — the installer merges a
+  # section into the target's files instead.
+  chk_gone "$REPO/AGENTS.md"
+  chk_gone "$REPO/CLAUDE.md"
+}
+
 test_01_structure() {
   chk_file "$SCRIPT"
   [ -x "$SCRIPT" ] || fail "not executable"
