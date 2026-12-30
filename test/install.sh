@@ -239,6 +239,25 @@ This project follows the rulebook pipeline — read `rulebook/INDEX.md`.'
   chk_gone "$sb/target/rulebook/AGENTS.md"
 }
 
+test_07_tool_instruction_files() {
+  local sb src
+  sb="$(sandbox)"
+  src="$(fixture_repo "$sb")"
+
+  run "$sb" "$src/install.sh" --claude --copilot "$sb/target"
+  chk_rc 0
+
+  local c="$sb/target/CLAUDE.md" p="$sb/target/.github/copilot-instructions.md"
+  chk_file "$c"
+  chk_file "$p"
+  for f in "$c" "$p"; do
+    grep -qF '<!-- rulebook -->' "$f" || fail "missing rulebook marker in $f"
+    grep -qF 'read `rulebook/INDEX.md`' "$f" || fail "missing pointer in $f"
+  done
+  # The @AGENTS.md import mechanism is gone.
+  ! grep -qF '@AGENTS.md' "$c" || fail "CLAUDE.md still carries the @AGENTS.md import"
+}
+
 # --- runner ---
 
 run_one() {

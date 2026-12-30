@@ -10,9 +10,9 @@
 #
 # Options — tool targets, combine freely:
 #   --opencode    wire .opencode/skills/               (OpenCode)
-#   --claude      wire .claude/skills/ + CLAUDE.md     (Claude Code; alias: --claude-code)
+#   --claude      wire .claude/skills/ + CLAUDE.md section (Claude Code; alias: --claude-code)
 #   --codex       wire .agents/skills/                 (Codex)
-#   --copilot     write .github/copilot-instructions.md (VS Code Copilot)
+#   --copilot     merge a section into .github/copilot-instructions.md (VS Code Copilot)
 #   --all         all of the above
 #
 # The rulebook itself and the OpenCode plugin (rulebook/plugin/, with its
@@ -36,9 +36,9 @@ usage: install.sh [options] <target-project-dir>
 
 options — tool targets, combine freely:
   --opencode    wire .opencode/skills/               (OpenCode)
-  --claude      wire .claude/skills/ + CLAUDE.md     (Claude Code; alias: --claude-code)
+  --claude      wire .claude/skills/ + CLAUDE.md section (Claude Code; alias: --claude-code)
   --codex       wire .agents/skills/                 (Codex)
-  --copilot     write .github/copilot-instructions.md (VS Code Copilot)
+  --copilot     merge a section into .github/copilot-instructions.md (VS Code Copilot)
   --all         all of the above
 
 The rulebook + a rulebook section in AGENTS.md + the OpenCode plugin are
@@ -215,15 +215,7 @@ if has_tool claude; then
     link "$TARGET/.claude/skills/$name" "../../rulebook/skills/$name"
   done
   echo "wired    .claude/skills -> rulebook/skills (Claude Code)"
-  if [ ! -e "$TARGET/CLAUDE.md" ]; then
-    printf '@AGENTS.md\n' > "$TARGET/CLAUDE.md"
-    echo "created  CLAUDE.md (@AGENTS.md import)"
-  elif grep -qxF '@AGENTS.md' "$TARGET/CLAUDE.md"; then
-    echo "kept     CLAUDE.md (import already present)"
-  else
-    printf '@AGENTS.md\n' >> "$TARGET/CLAUDE.md"
-    echo "appended @AGENTS.md import to CLAUDE.md"
-  fi
+  add_rulebook_section "$TARGET/CLAUDE.md" "rulebook/INDEX.md"
 fi
 
 if has_tool codex; then
@@ -236,14 +228,7 @@ if has_tool codex; then
 fi
 
 if has_tool copilot; then
-  if [ ! -e "$TARGET/.github/copilot-instructions.md" ]; then
-    mkdir -p "$TARGET/.github"
-    printf '# Copilot instructions\n\nThis project follows the seven-phase rulebook pipeline. Read `AGENTS.md` first, then `rulebook/INDEX.md` (the rulebook map), and work the pipeline phase by phase — stopping at every human gate.\n' \
-      > "$TARGET/.github/copilot-instructions.md"
-    echo "created  .github/copilot-instructions.md (VS Code Copilot)"
-  else
-    echo "kept     .github/copilot-instructions.md (already present)"
-  fi
+  add_rulebook_section "$TARGET/.github/copilot-instructions.md" "rulebook/INDEX.md"
 fi
 
 if [ ${#TOOLS[@]} -eq 0 ]; then
