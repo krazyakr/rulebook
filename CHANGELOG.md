@@ -6,6 +6,25 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-30
+
+### Changed
+
+- **Agents enter via a merged section, not a shipped file:** the rulebook no
+  longer ships `AGENTS.md`; `install.sh` merges a small section — an
+  `<!-- rulebook -->` marker plus a one-line pointer — into the project's
+  agent instruction files instead: `AGENTS.md` always, `CLAUDE.md` with
+  `--claude` (replacing the old `@AGENTS.md` import), and
+  `.github/copilot-instructions.md` with `--copilot`. The pointer targets
+  `rulebook/INDEX.md` in install mode and `INDEX.md` in wiring mode
+  (`./install.sh .`). Missing files are created with the section; existing
+  files are appended to and never overwritten; merging is idempotent, and
+  plugin detection is unchanged.
+- **Legacy installs keep their content:** re-running the installer appends the
+  section below whatever is already there — an old copied `AGENTS.md` body or
+  an old `@AGENTS.md` line in `CLAUDE.md` is left as-is; the import now loads
+  an `AGENTS.md` that carries the section.
+
 ## [0.4.0] - 2026-12-30
 
 ### Changed

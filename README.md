@@ -2,7 +2,7 @@
 
 A tool-agnostic rulebook for developing software projects with AI agent assistance — written to be used equally by humans and agents.
 
-Optimized for low-sized context windows (up to 256k tokens): the entire rulebook is ~57 KB (~14k tokens), and a single phase's working set is ~14 KB (~3.5k tokens) — each phase loads only its own documents, leaving most of the window for the work itself.
+Optimized for low-sized context windows (up to 256k tokens): the entire rulebook is ~53 KB (~13k tokens), and a single phase's working set is ~14 KB (~3.5k tokens) — each phase loads only its own documents, leaving most of the window for the work itself.
 
 ## Workflow
 
@@ -24,8 +24,6 @@ Discovery creates one folder per new task under `.rulebook/`, prefixed with its 
 
     README.md           You are here — overview and navigation
     INDEX.md            Table of contents for every rule and doc (agents: start here)
-    AGENTS.md           Universal agent entry point — loaded by OpenCode, Codex, Claude Code, and more
-    CLAUDE.md           Imports AGENTS.md for Claude Code
     docs/               Phase-by-phase guides, checklists, and templates
     skills/             Reusable agent skills for recurring tasks
     plugin/             OpenCode plugin package — the full pipeline for any OpenCode project
@@ -36,7 +34,7 @@ Discovery creates one folder per new task under `.rulebook/`, prefixed with its 
 
 ## For AI agents
 
-[`AGENTS.md`](AGENTS.md) is the entry point — most tools (OpenCode, Codex, Claude Code, and other AGENTS.md-aware agents) load it automatically. It gives the pipeline, where the rulebook lives, and the non-negotiables. [`INDEX.md`](INDEX.md) is the map: which rules exist and where they live. Load only the documents relevant to the current phase, and stop before any gated phase until the human approves.
+[`INDEX.md`](INDEX.md) is the map — which rules exist and where they live. Start there, load only the documents relevant to the current phase, and stop before any gated phase until the human approves. When the rulebook is installed into a project, `install.sh` merges a small rulebook section into the project's agent instruction files (`AGENTS.md`, `CLAUDE.md`, `.github/copilot-instructions.md`), so agents enter through their tool's own file; in OpenCode, the plugin injects the pipeline contract automatically.
 
 ## Install
 
@@ -44,7 +42,7 @@ The rulebook works with any AGENTS.md-aware agent. To install it into a project,
 
     ./install.sh /path/to/project --opencode --claude --codex
 
-(`--opencode`, `--claude`, `--codex`, `--copilot`, or `--all` — combine freely.) The rulebook is copied under `<project>/rulebook/` — the OpenCode plugin ships with it, content generated at install time — `AGENTS.md`, the universal entry point, is wired at the project root, the selected tools' skills directories are created (existing files are never overwritten — a pointer is appended at worst), and `.rulebook/` is added to `.gitignore`. Re-run after rulebook updates to refresh.
+(`--opencode`, `--claude`, `--codex`, `--copilot`, or `--all` — combine freely.) The rulebook is copied under `<project>/rulebook/` — the OpenCode plugin ships with it, content generated at install time — a small rulebook section is merged into the project's agent instruction files (`AGENTS.md`, created if missing; `CLAUDE.md` with `--claude`; `.github/copilot-instructions.md` with `--copilot`), the selected tools' skills directories are created (existing files are never overwritten — a section is appended at worst), and `.rulebook/` is added to `.gitignore`. Re-run after rulebook updates to refresh.
 
 OpenCode projects can also use the bundled plugin ([`plugin/README.md`](plugin/README.md)) — installed by `install.sh` under `<project>/rulebook/plugin/`, or fetched as a release by the one-liner below: it registers the pipeline skills, injects the instructions into model calls, adds a `/rulebook` command and `rulebook_status` tool, and enforces the spec gate.
 
