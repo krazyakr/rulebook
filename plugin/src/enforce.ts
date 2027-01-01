@@ -80,6 +80,15 @@ function denyMessage(task: TaskState): string {
   );
 }
 
+function guardMessage(): string {
+  return (
+    `Rulebook guard — .rulebook/ task artifacts are local and git-ignored; ` +
+    `they must never be committed. Use explicit pathspecs for files outside ` +
+    `.rulebook/; if something was staged by mistake, unstage it with ` +
+    `git restore --staged <paths>.`
+  );
+}
+
 /**
  * Pure decision function. No-op when: enforcement is off, the action is not
  * edit/bash/shell, there are no tasks, or the most recent task's spec is
@@ -93,6 +102,16 @@ export function decideEnforcement(
 ): EnforcementDecision {
   if (!context.enforce) return { deny: false };
   if (!ENFORCED_ACTIONS.has(evaluation.action)) return { deny: false };
+
+  // .rulebook commit guard — task-independent, checked before the spec gate so
+  // its message wins when both would fire. Only bash/shell carry commands;
+  // edit resources are paths and are never denied by the guard.
+  if (evaluation.action === "bash" || evaluation.action === "shell") {
+    const resources = evaluation.resources ?? [];
+    if (resources.some((r) => isRulebookCommitCommand(r))) {
+      return { deny: true, message: guardMessage() };
+    }
+  }
 
   const task = mostRecent(tasks);
   if (!task) return { deny: false };

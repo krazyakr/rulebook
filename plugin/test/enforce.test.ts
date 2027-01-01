@@ -201,3 +201,79 @@ test("criterion 9: isRulebookCommitCommand — ordinary git and non-git commands
   assert.equal(isRulebookCommitCommand("git restore --staged ."), false);
   assert.equal(isRulebookCommitCommand("npm test"), false);
 });
+
+test("criterion 10: guard denies .rulebook commit regardless of task state", () => {
+  // Approved spec, a task present — guard still fires (task-independent).
+  const approved = decideEnforcement(
+    [task({ spec: "approved" })],
+    { action: "bash", resources: ["git add .rulebook/demo-task/spec.md"] },
+    CTX,
+  );
+  assert.equal(approved.deny, true);
+  assert.match(approved.message!, /rulebook/i);
+  assert.match(approved.message!, /never/i);
+  assert.match(approved.message!, /pathspec|restore/i);
+
+  // No tasks at all — guard still fires.
+  const noTasks = decideEnforcement(
+    [],
+    { action: "shell", resources: ["git commit -m x .rulebook/"] },
+    CTX,
+  );
+  assert.equal(noTasks.deny, true);
+
+  // shell action with the command string as resource.
+  const shell = decideEnforcement(
+    [task({ spec: "approved" })],
+    { action: "shell", resources: ["git rm .rulebook/y"] },
+    CTX,
+  );
+  assert.equal(shell.deny, true);
+});
+
+test("criterion 10: guard message wins when the spec gate would also fire", () => {
+  const denied = decideEnforcement(
+    [task({ spec: "draft" })],
+    { action: "bash", resources: ["git add .rulebook/spec.md"] },
+    CTX,
+  );
+  assert.equal(denied.deny, true);
+  // Guard message, not the spec-gate message.
+  assert.match(denied.message!, /pathspec|restore/i);
+  assert.doesNotMatch(denied.message!, /spec gate/i);
+});
+
+test("criterion 10: enforce:false disables the guard", () => {
+  const allowed = decideEnforcement(
+    [task({ spec: "approved" })],
+    { action: "bash", resources: ["git add .rulebook/x"] },
+    { projectDir: PROJECT, enforce: false },
+  );
+  assert.equal(allowed.deny, false);
+});
+
+test("criterion 10: guard never denies edit actions or .rulebook/ writes", () => {
+  // edit action with a .rulebook path — allowed (task artifacts are authored).
+  const edit = decideEnforcement(
+    [task({ spec: "approved" })],
+    { action: "edit", resources: [`${PROJECT}/.rulebook/demo-task/implementation.md`] },
+    CTX,
+  );
+  assert.equal(edit.deny, false);
+
+  // edit action whose resource merely mentions .rulebook — not a commit command.
+  const editNonGit = decideEnforcement(
+    [task({ spec: "approved" })],
+    { action: "edit", resources: ["src/.rulebook-helper.ts"] },
+    CTX,
+  );
+  assert.equal(editNonGit.deny, false);
+
+  // bash command that is ordinary git (no .rulebook) — untouched.
+  const ordinary = decideEnforcement(
+    [task({ spec: "approved" })],
+    { action: "bash", resources: ["git add src/"] },
+    CTX,
+  );
+  assert.equal(ordinary.deny, false);
+});
