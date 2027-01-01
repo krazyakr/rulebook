@@ -21,6 +21,10 @@ What the plugin registers:
   provably `Approved`, `edit`/`bash`/`shell` actions are denied unless they stay
   under `.rulebook/` (shell command strings never do — see Enforcement
   behavior). The docs and release gates stay instruction-driven.
+- **`.rulebook/` commit guard** — `bash`/`shell` commands invoking git
+  `add`/`commit`/`rm`/`stash` that reference `.rulebook` paths are denied
+  whenever enforcement is on, regardless of task or spec state (see Enforcement
+  behavior).
 
 The bundled phase docs are also registered as a `rulebook` reference, so the
 model can read the authoritative phase rules on demand.
@@ -99,8 +103,9 @@ Enforcement is on by default. Opt out per install with the object form of a
 ```
 
 `enforce: false` keeps skills, instructions, the command, the tool, and the
-reference — it only disables the permission-hook denials. The same object form
-carries `contentDir` (see the interface reference).
+reference — it only disables the permission-hook denials (the spec gate and the
+`.rulebook/` commit guard). The same object form carries `contentDir` (see the
+interface reference).
 
 ## Interface reference
 
@@ -122,11 +127,13 @@ carries `contentDir` (see the interface reference).
   including the timestamp for new folders (for example `2026-12-29T16-25-26-user-auth`).
   Existing unprefixed folder names still work.
 - **Status semantics:** the `Status:` line of each primary artifact decides the
-  state — `spec.md`: `Draft` / `Approved (<date>)`; `documentation.md`:
-  `Pending` / `Reviewed (<date>)`; `deployment.md`: `Pending` / `Approved
-  (<date>)`. Anything that is not provably approved is treated as not approved
-  (fail-closed). Only the spec gate is enforced in v1; the docs and release
-  gates are reported but instruction-driven.
+  state — `spec.md`: `Draft` / `Approved (<date>)`; `implementation.md`:
+  `In progress` / `Complete (<date>)` (a legacy file without the line counts as
+  complete); `documentation.md`: `Pending` / `Reviewed (<date>)`;
+  `deployment.md`: `Pending` / `Approved (<date>)`. Anything that is not
+  provably approved is treated as not approved (fail-closed). Only the spec gate
+  is enforced in v1; the docs and release gates are reported but
+  instruction-driven.
 
 ## Enforcement behavior
 
@@ -142,6 +149,16 @@ ask the human; the `Status:` line flips only on explicit approval.
 
 A malformed status line fails **closed** (treated as not approved) — an
 unparseable line is not proof of approval.
+
+Separately, a **`.rulebook/` commit guard** runs on every `bash`/`shell`
+evaluation whenever enforcement is on — regardless of task or spec state. It
+denies git `add`/`commit`/`rm`/`stash` commands that reference a `.rulebook`
+path (token-based, no shell parsing; a `.rulebook` mention inside a commit
+message also trips it, fail-closed). Task artifacts are local and git-ignored,
+so this is defense-in-depth; `.gitignore` remains the primary safeguard. The
+deny message points at explicit pathspecs for files outside `.rulebook/`.
+
+Both denials are disabled together by `enforce: false`.
 
 ## Content sync
 
