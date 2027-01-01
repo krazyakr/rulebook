@@ -20,6 +20,7 @@ Build exactly what the approved spec defines — nothing more, nothing less — 
 - Deviations from the spec are flagged to the human before acceptance — never silently accepted.
 - Out-of-scope findings (bugs, tech debt, improvements): never touch them; record them in `.rulebook/<task-folder>/findings.md` and report to the human.
 - Append a completion report to `.rulebook/<task-folder>/implementation.md` when done: per-criterion status with test results, deviations and their resolutions, findings, and build status.
+- Set `Status: In progress` in the `implementation.md` header when the plan is written; when the completion report is appended, flip it to `Status: Complete (<date>)`. The pipeline's status tooling reads this line — Phase 5 is not announced until it flips.
 - Never commit `.rulebook/`.
 
 ## Checklist
@@ -35,10 +36,11 @@ Build exactly what the approved spec defines — nothing more, nothing less — 
 - [ ] All deviations flagged to the human and resolved
 - [ ] Out-of-scope findings recorded in `findings.md` and reported
 - [ ] Completion report appended: criterion → test results, commits, build status
+- [ ] `implementation.md` header: `Status: In progress` at plan time, flipped to `Status: Complete (<date>)` with the completion report
 
 ## Output
 
-Working code implementing every acceptance criterion of the approved spec, built test-first with one commit per criterion, plus the plan and completion report in `.rulebook/<task-folder>/implementation.md`.
+Working code implementing every acceptance criterion of the approved spec, built test-first with one commit per criterion, plus the plan and completion report in `.rulebook/<task-folder>/implementation.md`, its header flipped to `Status: Complete (<date>)`.
 
 ## Gate
 
@@ -49,7 +51,7 @@ Defined per project — but three points are fixed by the rulebook: implementati
 ```markdown
 # Implementation — <task name>
 
-Date: <YYYY-MM-DD> · Spec: `.rulebook/<task-folder>/spec.md` (Approved <date>)
+Status: In progress · Date: <YYYY-MM-DD> · Spec: `.rulebook/<task-folder>/spec.md` (Approved <date>)
 
 ## Plan
 
