@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decideEnforcement } from "../src/enforce.ts";
+import { decideEnforcement, isRulebookCommitCommand } from "../src/enforce.ts";
 import type { TaskState } from "../src/state.ts";
 
 const PROJECT = "/home/dev/project";
@@ -180,4 +180,24 @@ test("most recent task decides: an older approved task does not unblock", () => 
   const denied = decideEnforcement(tasks, { action: "edit", resources: ["x"] }, CTX);
   assert.equal(denied.deny, true);
   assert.match(denied.message!, /new-draft/);
+});
+
+test("criterion 9: isRulebookCommitCommand — git add/commit/rm/stash referencing .rulebook deny", () => {
+  assert.equal(isRulebookCommitCommand("git add .rulebook/x"), true);
+  assert.equal(isRulebookCommitCommand('git commit -m "msg" .rulebook/'), true);
+  assert.equal(isRulebookCommitCommand("git rm .rulebook/y"), true);
+  assert.equal(isRulebookCommitCommand("git stash push .rulebook/z"), true);
+  assert.equal(isRulebookCommitCommand("git -C dir add .rulebook/y"), true);
+  // Every `git` token is examined — a compound command still trips the guard.
+  assert.equal(isRulebookCommitCommand("echo git && git add .rulebook"), true);
+});
+
+test("criterion 9: isRulebookCommitCommand — ordinary git and non-git commands pass", () => {
+  assert.equal(isRulebookCommitCommand("git status"), false);
+  assert.equal(isRulebookCommitCommand("git log --oneline"), false);
+  assert.equal(isRulebookCommitCommand("git add src/"), false);
+  assert.equal(isRulebookCommitCommand("git add -A"), false);
+  assert.equal(isRulebookCommitCommand("git stash"), false);
+  assert.equal(isRulebookCommitCommand("git restore --staged ."), false);
+  assert.equal(isRulebookCommitCommand("npm test"), false);
 });

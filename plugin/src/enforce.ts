@@ -26,6 +26,38 @@ export interface EnforcementDecision {
 
 const ENFORCED_ACTIONS = new Set(["edit", "bash", "shell"]);
 
+/** Git subcommands that can move .rulebook/ content into git history. */
+const COMMIT_SUBCOMMANDS = new Set(["add", "commit", "rm", "stash"]);
+
+/** Flags whose following token is the flag's value, not a subcommand. */
+const VALUE_FLAGS = new Set(["-c", "-C", "--git-dir", "--work-tree", "--namespace"]);
+
+/**
+ * True when a bash/shell command string invokes git add/commit/rm/stash and
+ * references a .rulebook path. Token-based, no shell parsing: every `git`
+ * token is examined, the first non-flag token after it is the subcommand
+ * candidate (value-taking flags consume their value), and any token
+ * containing `.rulebook` trips the guard. Fail-closed on ambiguity — e.g.
+ * `.rulebook` mentioned inside a commit message also denies.
+ */
+export function isRulebookCommitCommand(command: string): boolean {
+  const tokens = command.split(/\s+/).filter(Boolean);
+  if (!tokens.some((t) => t.includes(".rulebook"))) return false;
+  for (let i = 0; i < tokens.length; i++) {
+    if (tokens[i] !== "git") continue;
+    for (let j = i + 1; j < tokens.length; j++) {
+      const token = tokens[j];
+      if (token.startsWith("-")) {
+        if (VALUE_FLAGS.has(token)) j++; // skip the flag's value
+        continue;
+      }
+      if (COMMIT_SUBCOMMANDS.has(token)) return true;
+      break; // the first non-flag token is the subcommand — stop here
+    }
+  }
+  return false;
+}
+
 /** True when the resolved path lies strictly under <projectDir>/.rulebook/. */
 function underRulebook(projectDir: string, resource: string): boolean {
   if (!resource) return false;
