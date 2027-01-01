@@ -263,6 +263,19 @@ test("criterion 7: nextStep — implementation in progress holds phase 5", () =>
   assert.match(nextStep({ ...inProgress, spec: "draft" }), /spec gate/i);
 });
 
+test("criterion 8: legacy implementation.md (no Status line) keeps the phase 5 announcement", () => {
+  const dir = project();
+  writeTask(dir, "legacy-impl", {
+    "discovery.md": "d\n",
+    "spec.md": "Status: Approved (2026-01-01)\n",
+    "implementation.md": "# Implementation\n\nDate: 2026-01-01 · Spec: spec.md\n",
+  });
+  const task = scanTasks(dir).find((t) => t.slug === "legacy-impl")!;
+  assert.equal(task.implementation, "complete");
+  assert.match(nextStep(task), /phase 5 — testing/);
+  rmSync(dir, { recursive: true, force: true });
+});
+
 test("criterion 6: implementation status parsing — absent / legacy / in-progress / other", () => {
   const dir = project();
   writeTask(dir, "impl-legacy", {
