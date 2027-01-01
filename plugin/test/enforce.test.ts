@@ -11,6 +11,7 @@ function task(over: Partial<TaskState> = {}): TaskState {
     artifacts: ["discovery.md", "spec.md"],
     furthestPhase: 3,
     spec: "draft",
+    implementation: "absent",
     docsGate: "absent",
     releaseGate: "absent",
     latestMtime: 0,

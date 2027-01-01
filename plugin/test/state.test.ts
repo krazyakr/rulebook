@@ -193,6 +193,7 @@ test("criterion 8: nextStep — gates block, otherwise next phase", () => {
     artifacts: ["discovery.md"],
     furthestPhase: 1,
     spec: "absent",
+    implementation: "absent",
     docsGate: "absent",
     releaseGate: "absent",
     latestMtime: 0,
@@ -237,5 +238,38 @@ test("criterion 8: formatReport({ next }) targets the most recent task", () => {
   const report = formatReport(scanTasks(dir), { next: true });
   assert.match(report, /new-task/);
   assert.match(report, /phase 4 — implementation/);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("criterion 6: implementation status parsing — absent / legacy / in-progress / other", () => {
+  const dir = project();
+  writeTask(dir, "impl-legacy", {
+    "discovery.md": "d\n",
+    "spec.md": "Status: Approved (2026-01-01)\n",
+    "implementation.md": "# Implementation\n\nDate: 2026-01-01 · Spec: spec.md\n",
+  });
+  writeTask(dir, "impl-in-progress", {
+    "discovery.md": "d\n",
+    "spec.md": "Status: Approved (2026-01-01)\n",
+    "implementation.md": "Status: In progress · Date: 2026-01-01\n",
+  });
+  writeTask(dir, "impl-complete", {
+    "discovery.md": "d\n",
+    "spec.md": "Status: Approved (2026-01-01)\n",
+    "implementation.md": "Status: Complete (2026-01-02) · Date: 2026-01-01\n",
+  });
+  writeTask(dir, "impl-garbage", {
+    "discovery.md": "d\n",
+    "spec.md": "Status: Approved (2026-01-01)\n",
+    "implementation.md": "Status: Wibble\n",
+  });
+  writeTask(dir, "impl-none", { "discovery.md": "d\n" });
+
+  const bySlug = Object.fromEntries(scanTasks(dir).map((t) => [t.slug, t]));
+  assert.equal(bySlug["impl-legacy"]!.implementation, "complete");
+  assert.equal(bySlug["impl-in-progress"]!.implementation, "in-progress");
+  assert.equal(bySlug["impl-complete"]!.implementation, "complete");
+  assert.equal(bySlug["impl-garbage"]!.implementation, "complete");
+  assert.equal(bySlug["impl-none"]!.implementation, "absent");
   rmSync(dir, { recursive: true, force: true });
 });
