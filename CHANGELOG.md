@@ -6,6 +6,8 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-01
+
 ### Changed
 
 - **Phase 4 commit rules tightened:** the failing test and its implementation
