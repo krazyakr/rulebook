@@ -1,14 +1,22 @@
 /**
- * Spec-gate enforcement (v1 scope, per the approved spec + Amendment 1).
+ * Permission enforcement: the spec gate and the .rulebook/ commit guard.
  *
- * On permission evaluations for `edit`/`bash`/`shell`, when the most recent
- * task has a spec.md that is not provably Approved (Draft, or missing/
- * malformed status), the action is denied unless every resource provably
- * resolves under the project's .rulebook/. `shell` is the action name
- * OpenCode v2.5.1 uses for command execution (resource = command string,
- * which never resolves under .rulebook/ → denied while armed); `bash` is
- * retained for version resilience. Docs and release gates stay
+ * Spec gate — on permission evaluations for `edit`/`bash`/`shell`, when the
+ * most recent task has a spec.md that is not provably Approved (Draft, or
+ * missing/malformed status), the action is denied unless every resource
+ * provably resolves under the project's .rulebook/. `shell` is the action
+ * name OpenCode v2.5.1 uses for command execution (resource = command
+ * string, which never resolves under .rulebook/ → denied while armed);
+ * `bash` is retained for version resilience. Docs and release gates stay
  * instruction-driven in v1.
+ *
+ * Commit guard — task-independent, checked before the spec gate so its
+ * message wins: `bash`/`shell` commands invoking git add/commit/rm/stash
+ * that reference a .rulebook path are denied (isRulebookCommitCommand —
+ * token-based, no shell parsing, fail-closed). Task artifacts are local and
+ * git-ignored; the guard is defense-in-depth, not the primary safeguard.
+ *
+ * Both denials are disabled by `enforce: false`.
  */
 
 import { resolve, sep } from "node:path";
