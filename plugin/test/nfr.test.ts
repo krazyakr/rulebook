@@ -107,6 +107,24 @@ test("NFR: enforcement check (scan + decide) < 10 ms on 20 task dirs", () => {
   }
 });
 
+test("NFR: guard token scan — bash decision with a ~10 KB command < 10 ms", () => {
+  // The guard scans every token of a bash/shell command string (O(command
+  // length)). A long command must stay negligible per the spec's NFR target.
+  const cmd = `git commit -m "${"x ".repeat(5_000)}.rulebook" && git status`;
+  const ms = bestOf(
+    () => {
+      decideEnforcement(
+        [],
+        { action: "bash", resources: [cmd] },
+        { projectDir: "/some/project", enforce: true },
+      );
+    },
+    50,
+    200,
+  );
+  assert.ok(ms < 10, `guard decision took ${ms.toFixed(2)} ms, target < 10 ms`);
+});
+
 test("NFR: no network I/O, secrets, timers, or subprocess APIs in src/", () => {
   const forbidden =
     /(node:https?|node:net|node:dns|node:tls|\bfetch\s*\(|axios|XMLHttpRequest|WebSocket|setTimeout|setInterval|worker_threads|child_process|process\.env)/;
