@@ -200,6 +200,16 @@ export function nextStep(task: TaskState): string {
       `explicit approval. Implementation must not begin before that.`
     );
   }
+  if (
+    task.furthestPhase >= 4 &&
+    task.implementation === "in-progress"
+  ) {
+    return (
+      `Implementation in progress — "${task.slug}": implementation.md is Status: In progress. ` +
+      `Continue phase 4 (skill: implement-spec) — append the completion report and flip the ` +
+      `Status line to Complete (<date>) before phase 5.`
+    );
+  }
   if (task.furthestPhase >= 6 && task.docsGate === "pending") {
     return (
       `Docs gate — "${task.slug}": documentation.md is Pending review. Stop and ask ` +

@@ -241,6 +241,28 @@ test("criterion 8: formatReport({ next }) targets the most recent task", () => {
   rmSync(dir, { recursive: true, force: true });
 });
 
+test("criterion 7: nextStep — implementation in progress holds phase 5", () => {
+  const inProgress: TaskState = {
+    slug: "impl-task",
+    artifacts: ["discovery.md", "spec.md", "implementation.md"],
+    furthestPhase: 4,
+    spec: "approved",
+    implementation: "in-progress",
+    docsGate: "absent",
+    releaseGate: "absent",
+    latestMtime: 0,
+  };
+  const msg = nextStep(inProgress);
+  assert.match(msg, /impl-task/);
+  assert.match(msg, /Status: In progress/);
+  assert.match(msg, /implement-spec/);
+  assert.match(msg, /Complete/);
+  assert.doesNotMatch(msg, /phase 5 — testing/);
+
+  // The spec gate fires first when both branches would match.
+  assert.match(nextStep({ ...inProgress, spec: "draft" }), /spec gate/i);
+});
+
 test("criterion 6: implementation status parsing — absent / legacy / in-progress / other", () => {
   const dir = project();
   writeTask(dir, "impl-legacy", {
