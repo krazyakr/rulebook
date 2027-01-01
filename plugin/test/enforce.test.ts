@@ -277,3 +277,36 @@ test("criterion 10: guard never denies edit actions or .rulebook/ writes", () =>
   );
   assert.equal(ordinary.deny, false);
 });
+
+test("edge: empty resources never match the guard (spec gate unchanged)", () => {
+  // Not armed (approved spec) → allowed.
+  const allowed = decideEnforcement(
+    [task({ spec: "approved" })],
+    { action: "bash", resources: [] },
+    CTX,
+  );
+  assert.equal(allowed.deny, false);
+
+  // Armed (draft spec) → the spec gate still fails closed on empty resources.
+  const denied = decideEnforcement(
+    [task({ spec: "draft" })],
+    { action: "bash", resources: [] },
+    CTX,
+  );
+  assert.equal(denied.deny, true);
+});
+
+test("edge: guard false positives are fail-closed and documented bypasses pass", () => {
+  // A commit message that merely mentions `git add .rulebook` still matches —
+  // accepted false positive (fail-closed), per the spec.
+  assert.equal(
+    isRulebookCommitCommand('git commit -m "do not run git add .rulebook"'),
+    true,
+  );
+
+  // Documented bypasses: no .rulebook token, or a non-commit subcommand.
+  assert.equal(isRulebookCommitCommand("git add -f ."), false);
+  assert.equal(isRulebookCommitCommand("git diff"), false);
+  assert.equal(isRulebookCommitCommand("git diff -- .rulebook/"), false);
+  assert.equal(isRulebookCommitCommand("git restore --staged ."), false);
+});

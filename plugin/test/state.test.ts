@@ -5,6 +5,7 @@ import {
   mkdirSync,
   writeFileSync,
   utimesSync,
+  chmodSync,
   rmSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -273,6 +274,62 @@ test("criterion 8: legacy implementation.md (no Status line) keeps the phase 5 a
   const task = scanTasks(dir).find((t) => t.slug === "legacy-impl")!;
   assert.equal(task.implementation, "complete");
   assert.match(nextStep(task), /phase 5 — testing/);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("edge: implementation absent does not block phase 5", () => {
+  const t: TaskState = {
+    slug: "no-impl",
+    artifacts: ["discovery.md", "architecture.md", "spec.md", "implementation.md"],
+    furthestPhase: 4,
+    spec: "approved",
+    implementation: "absent",
+    docsGate: "absent",
+    releaseGate: "absent",
+    latestMtime: 0,
+  };
+  assert.match(nextStep(t), /phase 5 — testing/);
+});
+
+test("edge: unreadable implementation.md → absent (fail-open, no blocking)", () => {
+  const dir = project();
+  writeTask(dir, "unreadable", {
+    "discovery.md": "d\n",
+    "spec.md": "Status: Approved (2026-01-01)\n",
+    "implementation.md": "Status: In progress\n",
+  });
+  const impl = join(dir, ".rulebook", "unreadable", "implementation.md");
+  chmodSync(impl, 0o000);
+  try {
+    const t = scanTasks(dir).find((x) => x.slug === "unreadable")!;
+    assert.equal(t.implementation, "absent");
+    assert.match(nextStep(t), /phase 5 — testing/);
+  } finally {
+    chmodSync(impl, 0o644);
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("integration: on-disk implementation.md drives the phase 5 hold and the flip", () => {
+  const dir = project();
+  const impl = join(dir, ".rulebook", "disk-task", "implementation.md");
+  writeTask(dir, "disk-task", {
+    "discovery.md": "d\n",
+    "spec.md": "Status: Approved (2026-01-01)\n",
+    "implementation.md": "Status: In progress · Date: 2027-01-01\n",
+  });
+
+  // In progress on disk → scan → nextStep holds phase 5; report surfaces it.
+  let t = scanTasks(dir).find((x) => x.slug === "disk-task")!;
+  assert.equal(t.implementation, "in-progress");
+  assert.match(nextStep(t), /implement-spec/);
+  assert.match(formatReport([t], { next: true }), /Implementation in progress/);
+
+  // Flip to Complete on disk → rescan → phase 5 announced.
+  writeFileSync(impl, "Status: Complete (2027-01-02) · Date: 2027-01-01\n");
+  t = scanTasks(dir).find((x) => x.slug === "disk-task")!;
+  assert.equal(t.implementation, "complete");
+  assert.match(nextStep(t), /phase 5 — testing/);
   rmSync(dir, { recursive: true, force: true });
 });
 
