@@ -15,6 +15,7 @@ Build exactly what the approved spec defines — nothing more, nothing less — 
 - **Always follow TDD**: for each acceptance criterion, write the failing test first, implement until it passes, then refactor. Never write implementation code without a failing test.
 - If the repo has no test infrastructure, pick the ecosystem-standard framework for the stack, record the choice in the implementation plan, and proceed.
 - Make one git commit per implemented acceptance criterion. The failing test and its implementation go in the same commit — test-first order applies to the work, not to commit boundaries; every commit leaves the test suite green. Message: Conventional Commits style with a criterion reference (e.g. `feat: add rate limiter (criterion 3)`). Follow the repo's existing commit and branch conventions where they exist.
+- Verification-only criteria (no code change — e.g. 'the suite passes unmodified', 'docs describe the behavior'): no commit required; record the verification evidence (suite run, grep contract) in the completion report. If a new test is added to verify the criterion, it is one `test:` commit.
 - Blockers: a gap in the spec goes through the Phase 3 amendment + re-approval flow; environment or other issues stop and ask the human. Never guess.
 - Deviations from the spec are flagged to the human before acceptance — never silently accepted.
 - Out-of-scope findings (bugs, tech debt, improvements): never touch them; record them in `.rulebook/<task-folder>/findings.md` and report to the human.
