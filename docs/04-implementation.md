@@ -14,7 +14,7 @@ Build exactly what the approved spec defines — nothing more, nothing less — 
 - Write a short implementation plan to `.rulebook/<task-folder>/implementation.md` before coding: per-criterion approach, files to touch, test framework, conventions observed, and order of work.
 - **Always follow TDD**: for each acceptance criterion, write the failing test first, implement until it passes, then refactor. Never write implementation code without a failing test.
 - If the repo has no test infrastructure, pick the ecosystem-standard framework for the stack, record the choice in the implementation plan, and proceed.
-- Make one git commit per implemented acceptance criterion. Message: Conventional Commits style with a criterion reference (e.g. `feat: add rate limiter (criterion 3)`). Follow the repo's existing commit and branch conventions where they exist.
+- Make one git commit per implemented acceptance criterion. The failing test and its implementation go in the same commit — test-first order applies to the work, not to commit boundaries; every commit leaves the test suite green. Message: Conventional Commits style with a criterion reference (e.g. `feat: add rate limiter (criterion 3)`). Follow the repo's existing commit and branch conventions where they exist.
 - Blockers: a gap in the spec goes through the Phase 3 amendment + re-approval flow; environment or other issues stop and ask the human. Never guess.
 - Deviations from the spec are flagged to the human before acceptance — never silently accepted.
 - Out-of-scope findings (bugs, tech debt, improvements): never touch them; record them in `.rulebook/<task-folder>/findings.md` and report to the human.
@@ -30,7 +30,7 @@ Build exactly what the approved spec defines — nothing more, nothing less — 
 - [ ] Implementation plan written to `.rulebook/<task-folder>/implementation.md`
 - [ ] Test infrastructure exists, or the framework was chosen and recorded in the plan
 - [ ] TDD cycle followed for every acceptance criterion: failing test → implement → refactor
-- [ ] One commit per criterion, Conventional style with criterion reference
+- [ ] One commit per criterion — failing test bundled, suite green at every commit, Conventional style with criterion reference
 - [ ] All deviations flagged to the human and resolved
 - [ ] Out-of-scope findings recorded in `findings.md` and reported
 - [ ] Completion report appended: criterion → test results, commits, build status
