@@ -6,6 +6,33 @@ versions follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.6.0] - 2027-01-01
+
+### Changed
+
+- **Phase 4 commit rules tightened:** the failing test and its implementation
+  ship in the same criterion commit — test-first order applies to the work,
+  not to commit boundaries — and every commit leaves the test suite green.
+  New rules cover verification-only criteria (no commit required; evidence in
+  the completion report; a verifying test is one `test:` commit) and resuming
+  interrupted implementations (reconcile the plan against `git log`; git
+  history is the authoritative progress record).
+- **`implementation.md` gains a lifecycle:** the plan header carries
+  `Status: In progress` and flips to `Status: Complete (<date>)` with the
+  completion report — taught in the phase 4 doc and the `implement-spec`
+  skill.
+
+### Added
+
+- **The plugin tracks implementation state:** `TaskState.implementation`
+  parses `implementation.md`'s `Status:` line (legacy files without the line
+  count as complete), and `/rulebook next` / `rulebook_status` hold the
+  phase 5 announcement while implementation is in progress.
+- **The plugin guards `.rulebook/` against commits:** `bash`/`shell` commands
+  invoking git `add`/`commit`/`rm`/`stash` that reference a `.rulebook` path
+  are denied whenever enforcement is on, regardless of task or spec state
+  (`enforce: false` disables it alongside the spec gate).
+
 ## [0.5.0] - 2026-12-30
 
 ### Changed

@@ -44,7 +44,7 @@ The rulebook works with any AGENTS.md-aware agent. To install it into a project,
 
 (`--opencode`, `--claude`, `--codex`, `--copilot`, or `--all` — combine freely.) The rulebook is copied under `<project>/rulebook/` — the OpenCode plugin ships with it, content generated at install time — a small rulebook section is merged into the project's agent instruction files (`AGENTS.md`, created if missing; `CLAUDE.md` with `--claude`; `.github/copilot-instructions.md` with `--copilot`), the selected tools' skills directories are created (existing files are never overwritten — a section is appended at worst), and `.rulebook/` is added to `.gitignore`. Re-run after rulebook updates to refresh.
 
-OpenCode projects can also use the bundled plugin ([`plugin/README.md`](plugin/README.md)) — installed by `install.sh` under `<project>/rulebook/plugin/`, or fetched as a release by the one-liner below: it registers the pipeline skills, injects the instructions into model calls, adds a `/rulebook` command and `rulebook_status` tool, and enforces the spec gate.
+OpenCode projects can also use the bundled plugin ([`plugin/README.md`](plugin/README.md)) — installed by `install.sh` under `<project>/rulebook/plugin/`, or fetched as a release by the one-liner below: it registers the pipeline skills, injects the instructions into model calls, adds a `/rulebook` command and `rulebook_status` tool, enforces the spec gate, and guards `.rulebook/` against being committed.
 
 The one-liner installs it from the latest GitHub release — into the current project, or machine-wide with `--global`:
 

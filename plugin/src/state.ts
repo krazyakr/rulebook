@@ -14,6 +14,9 @@ export type GateStatus = "absent" | "pending" | "approved" | "unknown";
 
 export type SpecStatus = "absent" | "draft" | "approved" | "unknown";
 
+/** implementation.md Status: parsing. Legacy artifacts without a Status line are complete. */
+export type ImplStatus = "absent" | "in-progress" | "complete";
+
 export interface TaskState {
   slug: string;
   /** Present primary artifact file names, in phase order. */
@@ -21,6 +24,8 @@ export interface TaskState {
   /** 0–7: highest phase whose primary artifact exists. */
   furthestPhase: number;
   spec: SpecStatus;
+  /** implementation.md lifecycle: absent / In progress / Complete (legacy = complete). */
+  implementation: ImplStatus;
   docsGate: GateStatus;
   releaseGate: GateStatus;
   /** Max mtime across the task's artifacts (ms since epoch). */
@@ -81,6 +86,10 @@ function classifySpec(raw: string): SpecStatus {
   return "unknown";
 }
 
+function classifyImplementation(raw: string): ImplStatus {
+  return /^In progress\b/i.test(raw) ? "in-progress" : "complete";
+}
+
 function classifyGate(raw: string, approvedWord: string): GateStatus {
   if (/^Pending\b/i.test(raw)) return "pending";
   if (new RegExp(`^${approvedWord}\\b`, "i").test(raw)) return "approved";
@@ -123,6 +132,7 @@ export function scanTasks(projectDir: string): TaskState[] {
     if (artifacts.length === 0) continue;
 
     const specRaw = readStatus(taskDir, "spec.md");
+    const implRaw = readStatus(taskDir, "implementation.md");
     const docsRaw = readStatus(taskDir, "documentation.md");
     const releaseRaw = readStatus(taskDir, "deployment.md");
 
@@ -131,6 +141,12 @@ export function scanTasks(projectDir: string): TaskState[] {
       artifacts,
       furthestPhase,
       spec: specRaw === null ? "absent" : specRaw === undefined ? "unknown" : classifySpec(specRaw),
+      implementation:
+        implRaw === null
+          ? "absent"
+          : implRaw === undefined
+            ? "complete" // legacy artifacts predate the Status: line
+            : classifyImplementation(implRaw),
       docsGate:
         docsRaw === null ? "absent" : docsRaw === undefined ? "unknown" : classifyGate(docsRaw, "Reviewed"),
       releaseGate:
@@ -182,6 +198,16 @@ export function nextStep(task: TaskState): string {
       `Spec gate — "${task.slug}": spec.md is ${detail}. Stop and ask the human to ` +
       `approve the spec; the Status: line flips to Approved (<date>) only on ` +
       `explicit approval. Implementation must not begin before that.`
+    );
+  }
+  if (
+    task.furthestPhase >= 4 &&
+    task.implementation === "in-progress"
+  ) {
+    return (
+      `Implementation in progress — "${task.slug}": implementation.md is Status: In progress. ` +
+      `Continue phase 4 (skill: implement-spec) — append the completion report and flip the ` +
+      `Status line to Complete (<date>) before phase 5.`
     );
   }
   if (task.furthestPhase >= 6 && task.docsGate === "pending") {
